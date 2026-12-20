@@ -1,0 +1,49 @@
+name: 良性软件误报提交（帮助下一版加白名单）
+description: 工具包扫出了正常软件（如游戏反作弊、正版驱动、常用工具），提交泛化特征帮助下一版减少误报
+title: "[误报] "
+labels: ["false-positive"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### ⚠️ 提交前必守隐私脱敏红线（公开仓库，任何人包括攻击者均可看到！）
+        - **严禁粘贴**：Windows 用户名、电脑主机名、个人目录全路径、个人文件名、公网/内网 IP、代理/账号/Cookie、手机序列号或完整原始 JSON。
+        - 推荐直接使用仓库 [PROMPTS_FOR_FRIENDS.md](../blob/main/PROMPTS_FOR_FRIENDS.md) 中的「场景二：内测脱敏日志提示词」，由你的 AI 自动脱敏并经你肉眼复核后再粘贴到下方。
+  - type: input
+    id: software_name
+    attributes:
+      label: 触发误报的正常软件名称与版本
+      placeholder: 例如：某游戏反作弊 / 某品牌显卡驱动 / 某输入法
+    validations:
+      required: true
+  - type: dropdown
+    id: rule_type
+    attributes:
+      label: 命中的检测规则类别
+      options:
+        - 超大填充 DLL (>=80MB)
+        - 高熵载荷 (>=64KB)
+        - 无签名高危路径 DLL / 白加黑候选目录
+        - Defender 排除项 / 计划任务 / 服务
+        - 安卓预装遥测组件误判
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: sanitized_detail
+    attributes:
+      label: 脱敏后的泛化路径模式与数字签名信息
+      description: 请将个人路径替换为 C:\Users\<USER>\...，只保留厂商签名者与泛化文件名模式
+      placeholder: |
+        泛化路径：C:\ProgramData\<Vendor>\*.dat
+        签名状态：Valid / NotSigned
+        签名者：CN=xxx
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy_ack
+    attributes:
+      label: 隐私与安全自检（必选）
+      options:
+        - label: 我已肉眼确认上方内容不含真实用户名、主机名、IP、账号或私密文件名
+          required: true

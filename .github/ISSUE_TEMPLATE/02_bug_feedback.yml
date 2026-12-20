@@ -1,0 +1,48 @@
+name: 运行报错 / 卡点反馈（v3.5 改进）
+description: 脚本执行报错、编码乱码、UAC 提权异常、ADB 识别失败或 AI 提示词卡点反馈
+title: "[反馈] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### ⚠️ 安全与隐私红线（公开仓库，请勿自爆隐私或上传未知二进制！）
+        - **严禁上传**任何可疑木马样本、压缩包、未知外部下载链接或未脱敏的桌面完整报告。
+        - **严禁暴露**个人 Windows 用户名、主机名、IP、手机序列号或私人文件路径。
+        - 建议直接粘贴「场景二：脱敏试用日志提示词」生成的脱敏摘要。
+  - type: input
+    id: env
+    attributes:
+      label: 脱敏运行环境
+      placeholder: 例如：Win11 24H2 / 原生 Defender / 目录含中文 / 使用的 AI 工具名
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: 出现问题的步骤
+      options:
+        - 下载或 SHA-256 校验
+        - 1 号只读体检脚本
+        - 2 号加密留证与加固脚本
+        - 3 号官版杀软复扫脚本
+        - 4 号按清单卸载脚本
+        - 5 号手机组件恢复脚本
+        - 安卓 ADB 连接与遥测检测
+        - AI 接手提示词执行卡点
+    validations:
+      required: true
+  - type: textarea
+    id: error_summary
+    attributes:
+      label: 脱敏后的报错摘要与改进建议
+      placeholder: 请描述卡在哪一步、脱敏后的报错文本以及你希望如何优化
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy_ack
+    attributes:
+      label: 隐私与安全自检（必选）
+      options:
+        - label: 我已确认不含任何个人隐私信息，也未附带任何未验证的可执行文件或外链
+          required: true
