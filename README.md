@@ -1,0 +1,79 @@
+# Endpoint Audit & Remediation Kit (v3.4)
+
+一款面向个人 Windows 电脑与安卓手机的**纯本地、无远控、防篡改、按清单卸载清理**的安全自查与应急排毒工具包。
+
+本工具的检测规则依据公开权威网络安全研究报告与漏洞公告汇总编写，包括：
+- **ESET Research / Symantec / Kaspersky GReAT** 公开披露的 `Evasive Panda (MgBot)` 特征（如软件更新 HTTP 劫持投毒线索、`ProgramData\Microsoft\MF` / `eHome` / `ODBC` 路径与公开 C2 指标）；
+- **主流安全厂商公开威胁分析**披露的 `银狐 / ValleyRAT` 常见手法（假安装包、超大填充 DLL 侧载、小体积高熵载荷、向 Windows Defender 添加高危系统排除项致盲防护）；
+- **NVD / MITRE `CVE-2020-14979`** 公开披露的 `WinRing0x64.sys` 内核提权漏洞驱动特征；
+- **公开 Android 终端管理(DM)文档与开源社区实测资料**整理的运营商/厂商预装遥测组件清单。
+
+> **重要声明**：本工具为纯防御性个人终端安全自检脚本，并非商业杀毒软件替代品；所涉威胁家族与技术特征均转述自公开安全研究报告与 CVE 公告。「绿灯」仅代表未命中本工具覆盖的已知特征与行为规则，不等于绝对安全。遇到红灯或拿不准的条目，请将桌面生成的报告与 `02_技术证据详情.json` 交由你信任的 AI 或专业安全人员复核，并配合 3 号脚本使用大厂官方扫描器复扫。
+
+---
+
+## 核心特性
+
+- **纯本地离线、零远控组件**：不含任何内网穿透或远程控制服务端，全程离线运行，不向外上传任何个人数据。
+- **双门禁防篡改自检**：`1 / 2 / 5` 号脚本启动前均强制校验内置 `python.exe`（Python Software Foundation 官方数字签名）与 `adb.exe`（Google 官方数字签名），再按 `MANIFEST.sha256` 校验全包 54 个文件；程序目录出现清单外文件同样会被阻断。顶部展示 **12 位聚合防伪指纹**，便于通过另一信道核对。
+- **三模只读体检（1 号脚本，不改系统、不删文件）**：
+  - **公开家族特征专项排查**：依据 ESET / Symantec / Kaspersky 公开报告排查 `Evasive Panda (MgBot)` 相关路径与 `VTS` 服务、11 个公开 C2 IP、火绒隔离库中与公开更新劫持/木马关键字相关的历史记录；同时检测联想电脑管家 / OEM 安全组件状态与存在 `CVE-2020-14979` 漏洞的 `WinRing0x64.sys` 驱动。
+  - **通用侧载与防银狐行为扫描**：Windows Defender 路径/进程/后缀排除项检测、运行中进程加载的无签名高危路径 DLL、`>=80MB` 超大填充 DLL、`>=64KB` 超高熵载荷、`ProgramData`/`Public` 白加黑候选目录、WMI / IFEO / AppPatch SDB / `COR_PROFILER` 持久化、非常规服务/计划任务/防火墙入站放行、**用户级与疑似抓包 Root CA 根证书、本机账户清单、系统 `PATH` 提权隐患**、常见输入法/远程/下载/管理软件清单与 C 盘余量预警。
+  - **安卓手机只读排查（可选）**：仅在确认电脑无活跃疑似恶意程序且检测到已插手机时才启动 ADB（支持 `ADB_LIBUSB=0` 自动回退兼容 Win10/OPPO 驱动）；严格区分「**A. 感染/入侵迹象**」（公开 C2 外联、Root、用户抓包证书、全局代理、无障碍、陌生无图标应用）与「**B. 预装运营商/厂商遥测与终端管理组件**」（归为隐私提醒，不影响红黄绿结论）。
+- **零白名单认证加密留证 + 抗复活清理 + 12 条 ASR 加固（2 号脚本，逐项询问）**：
+  - 绝不向杀软添加路径排除项；样本封入 `PBKDF2-HMAC-SHA256 + SHA256-CTR + HMAC-SHA256` 认证加密容器（`.evpack`，1MB 分块高速加解密并防 Zip-Slip 路径穿越），恢复口令仅屏幕显示不写剪贴板，附独立离线解密脚本；
+  - 防 NTFS Junction/符号链接误删、10 秒抗复活复核、逐条移除高危系统 Defender 排除项（不动用户自加白名单）、双向封堵 11 个公开 C2 IP、可选关闭 Guest / 445 / 3389 / 多余远程服务、启用 **12 条 Defender ASR 核心防护规则**与可选 **LSA 凭据保护（RunAsPPL）**；
+  - 手机预装遥测/DM 组件逐项说明作用并默认选 `N`（只用主用户 `pm disable-user` / `pm uninstall -k --user 0`，不 root、不删系统包、跳过系统 UID、电信卡额外提示兼容性注意），支持 5 号脚本一键恢复。
+- **任意 AI 无缝接手排查**：1 号体检自动把人话报告、全量 JSON 与 `AI_接手深度排查指南_发给你的AI看.txt` 输出到桌面结果目录；配套 [PROMPTS_FOR_FRIENDS.md](./PROMPTS_FOR_FRIENDS.md) 提供 4 套即复制即用的外部朋友提示词。
+- **按清单安全卸载清理（4 号脚本）**：只删除 `MANIFEST.sha256` 列出的包内文件与 3 号脚本下载的扫描器，空目录才移除，绝不误删清单外的个人文件。
+
+---
+
+## 快速使用（四步走）
+
+1. **下载并校验**：从本仓库 **Releases** 页面下载 `Endpoint-Audit-Kit-v3.4.zip` 与 `CHECKSUMS.sha256`，核对整包 SHA-256：
+   - **v3.4 整包 SHA-256**：`3F37A8038E65086D3B9592943D56CF093117E0838B5EDEC2015DACD13AE5D6AB`
+   - **v3.4 12 位防伪指纹**：**`3DB1-6814-FD86`**
+2. **先断网再解压**：拔掉网线或关闭 Wi-Fi，再将压缩包解压到一个独立的新文件夹。
+3. **按编号运行**：
+   - 双击 `1_一键只读体检_先断网再点我.bat` → 核对顶部指纹 `3DB1-6814-FD86` → 30~60 秒生成桌面体检报告（首次先别插手机；确认电脑安全后再插手机重跑第 1 步）。
+   - 如报红/黄灯或需要加固/管理手机预装遥测组件，双击 `2_一键加密留证并清毒加固.bat`（逐项确认）。
+   - 若拿不准报告里的可疑条目，参考 [PROMPTS_FOR_FRIENDS.md](./PROMPTS_FOR_FRIENDS.md)，把桌面结果文件夹里的 3 个文件直接发给你信任的 AI 复核。
+   - 重新联网后，可选双击 `3_启动大厂官版杀软复扫.bat`（支持 msert / ESET / KVRT / 原生 Defender / Defender 脱机扫描）。
+4. **收尾卸载清理**：全部完成后双击 `4_排查完毕_一键卸载清理本工具包.bat` 删除工具包本体（若刚处理过手机组件，建议先留几天确认通话短信正常后再删；出问题随时双击 `5_手机遥测组件恢复_出问题点我.bat` 恢复）。
+
+---
+
+## 仓库结构与可复现构建
+
+本 Git 仓库仅存放 **100% 明文可审计源码**；官方数字签名的嵌入式 Python 3.11（`python/`）与 Google platform-tools ADB（`bin/`）不进入 Git 历史，仅打包在 GitHub Releases 发布的 `.zip` 中。
+
+| 路径 | 说明 |
+|---|---|
+| `kit/0_先看我_离线体检清理与卸载说明书.txt` | 离线使用与卸载说明 |
+| `kit/1_*.bat` ~ `5_*.bat` | 一键启动入口（兼容带空格/中文/括号/单引号的路径与 UAC 自动提权） |
+| `kit/scripts/step1_audit.ps1` | 只读体检主脚本，输出桌面报告、全量 JSON 与 AI 接手指南 |
+| `kit/scripts/step2_clean_harden.ps1` | 加密留证、抗复活清理、高危排除项移除、12 条 ASR 加固、手机组件管理 |
+| `kit/scripts/step3_mature_av.ps1` | 下载并校验官方签名后启动 msert / ESET / KVRT / Defender 扫描与脱机扫描 |
+| `kit/scripts/step4_self_destruct.ps1` | 按清单安全卸载清理工具包本体 |
+| `kit/scripts/step5_phone_restore.ps1` | 手机预装遥测组件一键恢复 |
+| `kit/scripts/v3_deep_engine.py` | 防篡改自检、特征与行为扫描、ADB 兼容封装、`.evpack` 加解密引擎 |
+| `kit/scripts/evpack_decryptor.py` | 独立离线 `.evpack` 解密脚本 |
+| `kit/ir/android_readonly_ext.py` | 安卓只读深度体检模块 |
+| `kit/ir/android_telemetry.py` | 预装运营商/厂商遥测与终端管理组件检测及可恢复管理模块 |
+| `PROMPTS_FOR_FRIENDS.md` | 给外部朋友直接复制使用的 4 套 AI 排查与转发提示词 |
+| `build_release.py` | 可复现 Release 打包脚本（可自行用官方原版 Python + ADB 复现一致的发布包） |
+
+### 自行复现构建 Release 压缩包
+
+```bash
+python build_release.py \
+  --python-dir /path/to/official-python-3.11-embed-amd64 \
+  --adb-dir /path/to/official-google-platform-tools
+```
+
+---
+
+## 开源许可与免责声明
+
+本项目基于 [MIT License](./LICENSE) 开源，全部脚本以明文提供，欢迎自由审阅与二次校验。工具按「现状」提供，2 号与 5 号脚本会按用户逐项确认修改本机配置或安卓主用户组件状态，请在理解每一项提示后自行决定并承担操作风险。

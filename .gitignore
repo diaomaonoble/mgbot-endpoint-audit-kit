@@ -1,0 +1,15 @@
+# Runtime binaries (distributed via GitHub Releases, not tracked in Git history)
+kit/python/
+kit/bin/
+kit/MANIFEST.sha256
+kit/tools/*.exe
+
+# Build & test artifacts
+dist/
+__pycache__/
+*.pyc
+*.zip
+*.evpack
+*.log
+.DS_Store
+Thumbs.db

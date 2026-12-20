@@ -1,0 +1,2 @@
+﻿本目录用于存放第 3 步下载的官方大厂免安装杀毒工具（msert.exe / esetonlinescanner.exe / KVRT.exe）。
+运行 4 号脚本按清单删除本工具包时，会自动一并清理这些扫描器。
