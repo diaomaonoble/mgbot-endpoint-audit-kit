@@ -20,7 +20,10 @@
    - 纯开源个人脚本不含商业代码签名证书，触发 Windows SmartScreen 属于正常现象。可先直接用记事本或让你的 AI 逐行审阅全部明文脚本，确认无异常后再点击「更多信息 → 仍要运行」。内置 `python.exe` 与 `adb.exe` 均强制校验官方数字签名，绝不运行未签名二进制。
 3. **扫出黄灯 / 红灯是不是一定中木马了？**
    - **不一定！** 游戏反作弊、磁盘监测软件、部分硬件驱动与厂商助手也可能触发高熵载荷、超大 DLL 等通用启发式规则。请**千万不要自行盲删系统文件**，直接把桌面生成的 3 个报告文件发给你信任的 AI（参考 [PROMPTS_FOR_FRIENDS.md](./PROMPTS_FOR_FRIENDS.md)）逐项核验数字签名后再决定；确认是正常软件误报时，欢迎使用脱敏反馈模板提交 [GitHub Issue](./.github/ISSUE_TEMPLATE/01_false_positive.yml) 帮助下一版加入白名单。
-4. **公开仓库安全与防泄密提醒**：
+4. **为什么让 AI（如 Codex / ChatGPT）验签时提示 `python.exe` 返回 `NotSigned`？**
+   - 这是 **PowerShell 7 内存流验签的已知局限**，不是工具包被篡改！部分 AI 为了“不解压直接验签”，会调用 `Get-AuthenticodeSignature -SourcePathOrExtension $name -Content <byte[]>` 对 ZIP 内存流验签；但 PowerShell 的 `-Content` 参数仅支持 `.ps1` 等脚本类签名，不支持二进制 PE 文件（`.exe`/`.dll`），会误报 `NotSigned`。
+   - **正确验签方式**：先核对整包 SHA-256 完全一致，再用 `Expand-Archive` 解压到磁盘独立目录（不运行任何程序），然后对**落盘后的真实文件路径**调用 `Get-AuthenticodeSignature -LiteralPath` 核验 `python\python.exe`（`CN=Python Software Foundation`）与 `bin\adb.exe`（`CN=Google LLC`），两项均为 `Valid`。
+5. **公开仓库安全与防泄密提醒**：
    - 本仓库对所有人（包括潜在攻击者）公开可见，提 Issue 反馈前请务必阅读 [SECURITY.md](./SECURITY.md)，**严禁粘贴真实用户名、主机名、IP、个人文件名或原始样本**。
 
 ---
