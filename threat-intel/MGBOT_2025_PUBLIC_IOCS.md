@@ -88,6 +88,6 @@
   https://www.virustotal.com/gui/file/18de31d53a9c59b97a2a0ef1c4548ee89d82d582f2c644746d760934178f777b/relations
 - **Hybrid Analysis (CrowdStrike Falcon Sandbox)**：
   https://hybrid-analysis.com/sample/a2dd3f4547fbe3cec7b8d5800cf20cad88848480e75d7a0c6a4a6650e8f9ce5f
-- **Microsoft WDSI 提交工单**：`ac8260b5-8fcf-4fb1-9612-3c3771545863`
+- **各平台披露与检出跟进记录**：见 [DISCLOSURE_STATUS.md](./DISCLOSURE_STATUS.md)（私密工单号已按防关联原则脱敏）
 
 > 欢迎安全研究员与遭遇类似明文更新劫持的同行通过 GitHub Issue（务必严格脱敏，切勿上传个人隐私文件）共同补充同源变种与检出规则。

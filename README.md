@@ -81,6 +81,8 @@
 | `threat-intel/MGBOT_2025_PUBLIC_IOCS.md` | **公开脱敏威胁情报（IOC）**：16 个 MgBot 2024–2025 样本 SHA-256、12 组 C2（含 2025 动态推送新 C2）与编译器聚类指纹 |
 | `threat-intel/mgbot_evasive_panda_2025.yar` | **开源防御 YARA 规则**：面向安全团队/蓝队的 MgBot 加载器、主控与 2024–2025 插件检出规则集 |
 | `threat-intel/mgbot_udt_c2.rules` | **开源网络 IDS 规则（Suricata/Snort）**：经离线真机抓包实测验证的 MgBot 64 字节定制 UDT v4 握手特征与第 12 号 C2 检测规则 |
+| `threat-intel/mgbot_evasive_panda_sigma.yml` | **开源主机日志规则（Sigma）**：覆盖 `AvastBrowserUpdate` 侧载、`VTS` 服务持久化、`PStatus` 暂存目录与 C2 外联的 Sysmon/Windows 事件检测规则 |
+| `threat-intel/DISCLOSURE_STATUS.md` | **样本披露与厂商检出跟进表**：客观记录脱敏样本提交后的公开沙箱与杀软检出状态变化（区分已实证与待复核项） |
 | `build_release.py` | 可复现 Release 打包脚本（可自行用官方原版 Python + ADB 复现一致的发布包） |
 
 ### 自行复现构建 Release 压缩包

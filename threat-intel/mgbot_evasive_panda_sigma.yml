@@ -1,0 +1,138 @@
+title: Evasive Panda (MgBot) AvastBrowserUpdate Sideloading & Suspicious goopdate.dll Load
+id: 6d48a1c0-9b3e-4c72-9f11-8e24a1222001
+status: experimental
+description: >
+  Detects DLL sideloading pattern observed in Evasive Panda / StormBamboo (MgBot) intrusions where
+  legitimate digitally signed AvastBrowserUpdate.exe (v1.8.1697.6) is abused to sideload a malicious
+  goopdate.dll (internal export ClientUdpHead.dll) from non-standard directories such as ProgramData.
+references:
+  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_2025_PUBLIC_IOCS.md
+author: mgbot-endpoint-audit-kit contributors (community defensive rule)
+date: 2026-12-22
+tags:
+  - attack.defense_evasion
+  - attack.persistence
+  - attack.t1574.002
+logsource:
+  category: image_load
+  product: windows
+detection:
+  selection_dll:
+    ImageLoaded|endswith: '\goopdate.dll'
+    ImageLoaded|contains:
+      - '\ProgramData\Microsoft\MF\'
+      - '\ProgramData\Microsoft\eHome\'
+      - '\ProgramData\Microsoft\ODBC\'
+      - '\Users\Public\'
+  filter_signed_google:
+    Signed: 'true'
+    Signature|contains:
+      - 'Google LLC'
+      - 'Google Inc'
+  condition: selection_dll and not filter_signed_google
+falsepositives:
+  - Unlikely; legitimate Google Update goopdate.dll is signed by Google and resides under Google\Update directories.
+level: high
+---
+title: Evasive Panda (MgBot) Known Plugin Staging & Heartbeat File Creation (PStatus)
+id: 6d48a1c0-9b3e-4c72-9f11-8e24a1222002
+status: experimental
+description: >
+  Detects creation of MgBot plugin heartbeat (.nom / .stp / .cfg) and temporary exfiltration staging files
+  under Users\Public\AppData\Local\Windows\ODBC\PStatus, Microsoft\ODBC\PStatus, or plugin temp directories
+  (pRsm, qmsdp, wcdbcrk, Sebasek) observed in 2024-2025 MgBot builds.
+references:
+  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_2025_PUBLIC_IOCS.md
+author: mgbot-endpoint-audit-kit contributors (community defensive rule)
+date: 2026-12-22
+tags:
+  - attack.collection
+  - attack.execution
+  - attack.t1074.001
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection_pstatus:
+    TargetFilename|contains:
+      - '\Users\Public\AppData\Local\Windows\ODBC\PStatus\'
+      - '\Users\Public\AppData\Local\Microsoft\ODBC\PStatus\'
+      - '\Program Files\Common Files\ODBC\ODBC0\Plugin\'
+    TargetFilename|endswith:
+      - '.nom'
+      - '.stp'
+      - '.cfg'
+  selection_plugin_tmp:
+    TargetFilename|contains:
+      - '\temp\pRsm\tmp\'
+      - '\temp\qmsdp\data\'
+      - '\temp\wcdbcrk\data\'
+      - '\temp\Sebasek\tmp\'
+  condition: selection_pstatus or selection_plugin_tmp
+falsepositives:
+  - None expected in standard Windows environments.
+level: critical
+---
+title: Evasive Panda (MgBot) Suspicious VTS Service Registration
+id: 6d48a1c0-9b3e-4c72-9f11-8e24a1222003
+status: experimental
+description: >
+  Detects creation or modification of a Windows service named VTS pointing to executables inside
+  ProgramData or Users\Public directories, matching MgBot loader persistence.
+references:
+  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_2025_PUBLIC_IOCS.md
+author: mgbot-endpoint-audit-kit contributors (community defensive rule)
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.t1543.003
+logsource:
+  product: windows
+  service: system
+detection:
+  selection_event:
+    EventID: 7045
+    ServiceName: 'VTS'
+  selection_path:
+    ImagePath|contains:
+      - '\ProgramData\'
+      - '\Users\Public\'
+      - '\Common Files\ODBC\'
+  condition: selection_event and selection_path
+falsepositives:
+  - Legitimate third-party software installing a service named VTS from ProgramData (verify binary signature).
+level: high
+---
+title: Evasive Panda (MgBot) UDP/UDT Network Connection to 2025 Dynamic C2 Slot 12
+id: 6d48a1c0-9b3e-4c72-9f11-8e24a1222004
+status: experimental
+description: >
+  Detects outbound UDP connections to newly uncovered 2025 dynamically pushed MgBot C2 endpoint
+  38.181.175.41:9999 (Slot 12 in Default.def) or Hong Kong C2 slots 103.96.128.11:9999 / 103.27.110.232:12086.
+references:
+  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_2025_PUBLIC_IOCS.md
+author: mgbot-endpoint-audit-kit contributors (community defensive rule)
+date: 2026-12-22
+tags:
+  - attack.command_and_control
+  - attack.t1095
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection_c2_slot12:
+    Protocol: 'udp'
+    DestinationIp: '38.181.175.41'
+    DestinationPort: 9999
+  selection_c2_hk:
+    Protocol: 'udp'
+    DestinationIp:
+      - '103.96.128.11'
+      - '103.27.110.232'
+    DestinationPort:
+      - 9999
+      - 12086
+  condition: selection_c2_slot12 or selection_c2_hk
+falsepositives:
+  - Rare IP reassignment on shared cloud hosting; correlate with process path and Suricata UDTv4 handshake rule.
+level: high
