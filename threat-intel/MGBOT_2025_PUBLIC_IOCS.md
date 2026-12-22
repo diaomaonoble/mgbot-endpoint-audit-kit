@@ -66,7 +66,24 @@
 
 ---
 
-## 四、公开样本校验链接（VirusTotal / Hybrid Analysis / Kaspersky OpenTIP）
+## 四、新增主机侧活体防御指标（Host IOCs：互斥体 / 状态目录 / 白加黑原体）
+
+- **被滥用的白加黑官方签名程序**：`AvastBrowserUpdate.exe v1.8.1697.6`（`Avast Software s.r.o.` / Gen Digital Inc. 有效 DigiCert 签名，`SHA-256: 7BDC9F96CD4C9C8F91B10A2A2507C0A964EFFEB00A8B792C5F0BD309F17035D4`），被重命名用于侧载 `goopdate.dll`。
+- **活体内核互斥体 / 事件对象（Live Mutexes）**：
+  - `Global\VMM1002` / `Global\VMM1002Start` / `Global\VMM1002TempFile`（`ClientUserModel.dll`）
+  - `a7b72436-0f14-41da-883a-dbf3455e6971`（`kstrcs.dll`）
+  - `Global\{27C84183-F92E-414a-BA27-FE0AF64E950E}`（`magoo.dll`）
+  - `\BaseNamedObjects\_MMapEvent_0x%x_0x%x`（`BlackBoneModule.dll`）
+- **通用插件运行状态与暂存目录**：
+  - `C:\Users\Public\AppData\Local\Windows\ODBC\PStatus\`（`*.stp` / `*.nom` / `*.cfg`）
+  - `C:\Users\Public\AppData\Local\Microsoft\ODBC\PStatus\`（`qmsdp.dll`）
+  - `C:\Program Files\Common Files\ODBC\ODBC0\Plugin\`
+  - 插件临时打包目录：`\temp\pRsm\tmp`（WASAPI 录音 `*.msr` → CAB `*.xm`）、`\temp\qmsdp\data`（QQ NT `nt_msg.db`）、`\temp\wcdbcrk\data`、`\temp\Sebasek\tmp`（`*.udk`）。
+- **代码文化与混淆特征**：`magoo.dll` 含中文拼音状态日志 `%s Hey,BoDa!` / `%s Hey,JieTong!` / `%s Hey,JieSu!`；`cbmrpa.dll` 以 `+1` 凯撒移位隐藏 `USBSTOR` 注册表键名（如 `GsjfoemzObnf` = `FriendlyName`）；`kstrcs.dll` 检测 `KLhk.SYS`（卡巴斯基）与 `360fsFLT.SYS`（360）；`UDP.dll` 通信栈为 `UDT v4 + CryptoPP::RawDES + MD5 + zlib 1.2.11`。
+
+---
+
+## 五、公开样本校验链接（VirusTotal / Hybrid Analysis / Kaspersky OpenTIP）
 - **VirusTotal 16 合 1 样本关系页（密码 `infected` 服务端已解包）**：
   https://www.virustotal.com/gui/file/18de31d53a9c59b97a2a0ef1c4548ee89d82d582f2c644746d760934178f777b/relations
 - **Hybrid Analysis (CrowdStrike Falcon Sandbox)**：
