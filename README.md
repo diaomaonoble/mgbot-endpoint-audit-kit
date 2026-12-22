@@ -78,6 +78,8 @@
 | `kit/ir/android_readonly_ext.py` | 安卓只读深度体检模块 |
 | `kit/ir/android_telemetry.py` | 预装运营商/厂商遥测与终端管理组件检测及可恢复管理模块 |
 | `PROMPTS_FOR_FRIENDS.md` | 给外部朋友直接复制使用的 4 套 AI 排查与转发提示词 |
+| `threat-intel/MGBOT_2025_PUBLIC_IOCS.md` | **公开脱敏威胁情报（IOC）**：16 个 MgBot 2024–2025 样本 SHA-256、12 组 C2（含 2025 动态推送新 C2）与编译器聚类指纹 |
+| `threat-intel/mgbot_evasive_panda_2025.yar` | **开源防御 YARA 规则**：面向安全团队/蓝队的 MgBot 加载器、主控与 2024–2025 插件检出规则集 |
 | `build_release.py` | 可复现 Release 打包脚本（可自行用官方原版 Python + ADB 复现一致的发布包） |
 
 ### 自行复现构建 Release 压缩包
