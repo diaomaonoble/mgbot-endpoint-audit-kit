@@ -1,0 +1,8 @@
+# Evasive Panda / StormBamboo — MgBot (2024–2025) Network IDS Rules (Suricata / Snort)
+# Derived from live air-gapped dynamic detonation of UDP.dll!ServiceMain (0 victim PII)
+# Wire-verified UDT v4 handshake: 64 bytes, Version=4, SOCK_STREAM(1), Custom MSS=1400 (0x0578), Custom FlightFlag=8192 (0x2000)
+# Repository: https://github.com/diaomaonoble/mgbot-endpoint-audit-kit
+
+alert udp $HOME_NET any -> $EXTERNAL_NET any (msg:"APT Evasive Panda MgBot Custom UDTv4 C2 Handshake (MSS=1400 Window=8192)"; dsize:64; content:"|80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 01|"; offset:0; depth:24; content:"|00 00 05 78 00 00 20 00 00 00 00 01|"; offset:28; depth:12; content:"|00 00 00 00|"; offset:44; depth:4; classtype:trojan-activity; sid:2026122201; rev:1;)
+
+alert udp $HOME_NET any -> 38.181.175.41 9999 (msg:"APT Evasive Panda MgBot 2025 Dynamic C2 Slot 12 Traffic (38.181.175.41:9999)"; classtype:trojan-activity; sid:2026122202; rev:1;)
