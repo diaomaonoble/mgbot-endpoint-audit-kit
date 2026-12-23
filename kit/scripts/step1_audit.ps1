@@ -1,7 +1,7 @@
 ﻿#Requires -RunAsAdministrator
 $ErrorActionPreference = "SilentlyContinue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$Host.UI.RawUI.WindowTitle = "第 1 步：v3.4 防篡改只读体检（请先断网再运行！）"
+$Host.UI.RawUI.WindowTitle = "第 1 步：v4.0 防篡改只读体检（代码特征 + 活体互斥体 + 通用行为扫描，请先断网！）"
 
 $PackRoot = Split-Path -Parent $PSScriptRoot
 $PyExe    = Join-Path $PackRoot "python\python.exe"
@@ -58,16 +58,29 @@ $FullJson  = Join-Path $OutDir "02_技术证据详情.json"
 $ReportTxt = Join-Path $OutDir "01_安全体检报告_人话版.txt"
 
 Write-Host ""
-Write-Host "[1/5] 正在排查活跃异常服务、进程与【运行中进程加载的无签名高危路径 DLL】..." -ForegroundColor Yellow
-# 公开威胁情报（ESET Research / Kaspersky GReAT 等）披露的 Evasive Panda (MgBot) 相关 C2 IP
-$mgbotIps = @('123.139.57.103','60.29.226.181','61.135.185.29','103.27.110.232','140.205.220.98','60.28.124.21','112.80.248.27','58.68.255.45','117.121.133.33','116.213.178.11','103.96.128.11')
+Write-Host "[1/5] 正在排查活跃异常服务、进程、伪装改名白加黑 EXE 与【运行中进程加载的无签名高危路径 DLL】..." -ForegroundColor Yellow
+# 公开威胁情报（ESET / Symantec / Kaspersky + 2025 动态推送 Slot 12）披露的 12 组 MgBot C2 IP
+$mgbotIps = @('123.139.57.103','60.29.226.181','61.135.185.29','103.27.110.232','140.205.220.98','60.28.124.21','112.80.248.27','58.68.255.45','117.121.133.33','116.213.178.11','103.96.128.11','38.181.175.41')
 $vtsSvc  = Get-CimInstance Win32_Service -Filter "Name='VTS'"
 $evtProc = Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'evtengt' -or $_.ExecutablePath -match 'ProgramData\\Microsoft\\MF' }
 
 $suspLoadedDlls = New-Object System.Collections.Generic.List[string]
+$renamedSideloadExes = New-Object System.Collections.Generic.List[string]
 Get-Process -ErrorAction SilentlyContinue | ForEach-Object {
     $pname = $_.ProcessName
     $pid0  = $_.Id
+    $exeP  = $null
+    try { $exeP = $_.MainModule.FileName } catch {}
+    if ($exeP -and $exeP -match '^C:\\(ProgramData|Users\\Public|Windows\\Temp)\\' -and $exeP -notmatch 'Microsoft\\Windows Defender|Package Cache|NVIDIA|Huorong') {
+        try {
+            $vi = (Get-Item -LiteralPath $exeP -ErrorAction SilentlyContinue).VersionInfo
+            $origFn = if ($vi -and $vi.OriginalFilename) { $vi.OriginalFilename.Trim() } else { "" }
+            $actFn  = Split-Path -Leaf $exeP
+            if ($origFn -and $origFn -match '\.exe$' -and ($origFn.ToLower() -ne $actFn.ToLower())) {
+                $renamedSideloadExes.Add("PID=$pid0 实际路径=$exeP | 内部原名=$origFn (疑似改名伪装白加黑宿主！)")
+            }
+        } catch {}
+    }
     foreach ($m in $_.Modules) {
         $mp = $m.FileName
         if ($mp -match '^C:\\(ProgramData|Users\\Public|Windows\\Temp)\\' -and $mp -notmatch 'Microsoft\\Windows Defender|Package Cache') {
@@ -223,11 +236,14 @@ $yel  = New-Object System.Collections.Generic.List[string]
 $priv = New-Object System.Collections.Generic.List[string]
 
 if ($vtsSvc -or $evtProc) { $red.Add("发现匹配公开 MgBot 特征的活跃服务(VTS)或进程(evtengt)！") }
+if ($deep.code_intel.live_mutex_hits.Count -gt 0) { $red.Add("内核只读探测命中 MgBot 活体互斥体（$($deep.code_intel.live_mutex_hits.Count) 个，内存级活跃感染现行！）") }
+if ($deep.code_intel.yara_lite_hits.Count -gt 0) { $red.Add("内建 YARA-Lite 代码指纹引擎命中 MgBot 模块特征（$($deep.code_intel.yara_lite_hits.Count) 个文件，不依赖文件名与哈希！）") }
+if ($renamedSideloadExes.Count -gt 0) { $red.Add("检测到高危目录运行中的改名伪装 EXE（OriginalFilename 与实际文件名不符，疑似白加黑侧载宿主，$($renamedSideloadExes.Count) 条）！") }
 if ($c2Conns.Count -gt 0) { $red.Add("发现直连公开威胁情报披露的 MgBot C2 地址的外联！") }
 if ($suspLoadedDlls.Count -gt 0) { $red.Add("检测到运行中进程加载了无签名高危路径 DLL（疑似白加黑侧载，$($suspLoadedDlls.Count) 条）！") }
 if ($deep.mgbot.mf_hits.Count -gt 0) { $red.Add("在 ProgramData\Microsoft\MF 发现匹配公开 MgBot 路径特征的文件（$($deep.mgbot.mf_hits.Count) 个）！") }
 if ($deep.mgbot.ehome_hits.Count -gt 0) { $red.Add("在 ProgramData\Microsoft\eHome 发现匹配公开 MgBot 特征的载荷/配置文件（$($deep.mgbot.ehome_hits.Count) 个）！") }
-if ($deep.mgbot.odbc_public_exists -or $deep.mgbot.odbc_windows_exists) { $red.Add("发现匹配公开 MgBot 特征的 ODBC 异常目录（插件目录=$($deep.mgbot.odbc_plugin_files.Count)个文件，外传缓存目录=$($deep.mgbot.odbc_no_loot_files.Count)个文件）！") }
+if ($deep.mgbot.odbc_public_exists -or $deep.mgbot.odbc_windows_exists -or $deep.mgbot.pstatus_and_staging_hits.Count -gt 0) { $red.Add("发现匹配公开 MgBot 特征的 ODBC / PStatus 心跳或暂存目录（插件=$($deep.mgbot.odbc_plugin_files.Count)，缓存=$($deep.mgbot.odbc_no_loot_files.Count)，PStatus/暂存=$($deep.mgbot.pstatus_and_staging_hits.Count)）！") }
 if ($wmiConsumers.Count -gt 0 -or $ifeoHijacks.Count -gt 0 -or $corProf -or $installedSdbs.Count -gt 0) { $red.Add("发现 WMI/IFEO/AppPatch SDB/COR_PROFILER 隐蔽持久化痕迹，请看第四部分明细！") }
 if ($activeThreats.Count -gt 0) { $red.Add("Windows Defender 报告存在活跃未处理威胁（$($activeThreats.Count) 条）！") }
 if ($dangerExclPaths.Count -ge 2 -or ($dangerExclPaths.Count -ge 1 -and $dangerExclProcs.Count -ge 1)) {
@@ -274,7 +290,8 @@ if ($priv.Count -gt 0 -and $red.Count -eq 0) { $advice += " 手机上的预装�
 
 $r = New-Object System.Collections.Generic.List[string]
 $r.Add("========================================================================")
-$r.Add("  个人终端只读安全体检报告 v3.4（离线核验 + 行为扫描 + 防致盲 + AI 接手就绪）")
+$r.Add("  个人终端只读安全体检报告 v4.0（代码指纹 + 活体互斥体 + 行为扫描 + 防致盲）")
+$r.Add("  声明：本工具为开源辅助自检脚本，并非商业杀软替代品，绿灯不代表绝对安全。")
 $r.Add("  主机: $($env:COMPUTERNAME)  时间: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  防伪指纹: $($verJson.short_fp)")
 $r.Add("========================================================================")
 $r.Add("")
@@ -285,14 +302,20 @@ if ($red.Count -gt 0)  { $r.Add("--- [红灯命中项] ---"); foreach($x in $red
 if ($yel.Count -gt 0)  { $r.Add("--- [黄灯提醒项] ---"); foreach($x in $yel){ $r.Add("  * $x") }; $r.Add("") }
 if ($priv.Count -gt 0) { $r.Add("--- [隐私与预装组件提醒]（不是病毒，不影响上面的红/黄/绿结论） ---"); foreach($x in $priv){ $r.Add("  * $x") }; $r.Add("") }
 
-$r.Add("=== 一、MgBot (Evasive Panda) 公开特征专项排查（依据 ESET/Symantec/Kaspersky 公开报告） ===")
-$r.Add("  * 活跃 VTS 服务: $(if($vtsSvc){'命中!! '+$vtsSvc.PathName}else{'无'}) | evtengt 进程: $(if($evtProc){'命中!!'}else{'无'}) | 公开 C2 IP 外联: $(if($c2Conns.Count -gt 0){'命中!!'}else{'无'})")
-$r.Add("  * MF 命中: $($deep.mgbot.mf_hits.Count) 个 | eHome 命中: $($deep.mgbot.ehome_hits.Count) 个 | Public\ODBC: $($deep.mgbot.odbc_public_exists) (插件=$($deep.mgbot.odbc_plugin_files.Count), 缓存=$($deep.mgbot.odbc_no_loot_files.Count)) | Windows\ODBC: $($deep.mgbot.odbc_windows_exists)")
+$r.Add("=== 一、MgBot 静态代码指纹（YARA-Lite，不靠哈希）+ 活体互斥体 + 公开路径排查 ===")
+$r.Add("  * 内建 YARA-Lite 代码指纹扫描: 已扫 $($deep.code_intel.scanned_pe_count) 个 PE，命中 $($deep.code_intel.yara_lite_hits.Count) 个 | 内核活体互斥体命中: $($deep.code_intel.live_mutex_hits.Count) 个")
+foreach ($yh in $deep.code_intel.yara_lite_hits) { $r.Add("      [YARA-Lite 命中!!] $($yh.path) | 规则=$($yh.rules -join ',') | SHA256=$($yh.sha256)") }
+foreach ($mh in $deep.code_intel.live_mutex_hits) { $r.Add("      [活体互斥体命中!!] $($mh.mutex) ($($mh.desc))") }
+$r.Add("  * 活跃 VTS 服务: $(if($vtsSvc){'命中!! '+$vtsSvc.PathName}else{'无'}) | evtengt 进程: $(if($evtProc){'命中!!'}else{'无'}) | 12组公开 C2 IP 外联: $(if($c2Conns.Count -gt 0){'命中!!'}else{'无'})")
+$r.Add("  * MF 命中: $($deep.mgbot.mf_hits.Count) 个 | eHome 命中: $($deep.mgbot.ehome_hits.Count) 个 | Public\ODBC: $($deep.mgbot.odbc_public_exists) (插件=$($deep.mgbot.odbc_plugin_files.Count), 缓存=$($deep.mgbot.odbc_no_loot_files.Count)) | PStatus/暂存: $($deep.mgbot.pstatus_and_staging_hits.Count) 个")
 foreach ($h in $deep.mgbot.mf_hits) { $r.Add("      [MF] $($h.path) | SHA256=$($h.sha256) | 命中公开加载器文件名=$($h.known_loader_name)") }
+foreach ($ps in ($deep.mgbot.pstatus_and_staging_hits | Select-Object -First 15)) { $r.Add("      [PStatus/暂存] $($ps.path) ($($ps.size)B)") }
 if ($deep.mgbot.status_dat_text) { $r.Add("      [status.dat 明文] $($deep.mgbot.status_dat_text)") }
 $r.Add("")
 
-$r.Add("=== 二、通用侧载 & 银狐/ValleyRAT 手法行为扫描 ===")
+$r.Add("=== 二、通用侧载、伪装改名宿主 & 银狐/ValleyRAT 手法行为扫描 ===")
+$r.Add("  * 高危目录改名伪装 EXE (OriginalFilename != 文件名): $($renamedSideloadExes.Count) 条")
+foreach ($rx in $renamedSideloadExes) { $r.Add("      - $rx") }
 $r.Add("  * 运行中进程加载无签名高危路径模块: $($suspLoadedDlls.Count) 条")
 foreach ($s in $suspLoadedDlls) { $r.Add("      - $s") }
 $r.Add("  * 超大(>=80MB)疑似填充 DLL: $($deep.behavioral.bloated_binaries.Count) 个")
@@ -429,6 +452,7 @@ $deep | Add-Member -NotePropertyName "windows_extended" -NotePropertyValue ([ord
     defender_threats     = $mpThreats
     defender_events_1116 = $defEvents
     susp_loaded_dlls     = $suspLoadedDlls
+    renamed_sideload_exes = $renamedSideloadExes
     susp_services        = $suspServices
     susp_tasks           = $suspTasks
     wmi_consumers        = $wmiConsumers

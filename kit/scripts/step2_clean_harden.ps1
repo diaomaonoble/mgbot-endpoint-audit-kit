@@ -1,7 +1,7 @@
 ﻿#Requires -RunAsAdministrator
 $ErrorActionPreference = "Continue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$Host.UI.RawUI.WindowTitle = "第 2 步：v3.4 零白名单加密留证 + 反符号链接抗复活清毒 + 加固"
+$Host.UI.RawUI.WindowTitle = "第 2 步：v4.0 零白名单加密留证 + 反符号链接抗复活清毒 + 安全加固"
 
 $PackRoot = Split-Path -Parent $PSScriptRoot
 $PyExe    = Join-Path $PackRoot "python\python.exe"
@@ -106,9 +106,9 @@ if (Is-SafeNotReparse "C:\ProgramData\Microsoft\MF") {
 foreach ($ef in @("perf.dat","status.dat","Default.def","DBTrans.db")) {
     Stage-Ev ("C:\ProgramData\Microsoft\eHome\$ef") ("eHome\$ef.disabled") "匹配公开 MgBot eHome 特征文件"
 }
-foreach ($odbcRoot in @("C:\Users\Public\AppData\Local\Microsoft\ODBC", "C:\Windows\ODBC")) {
+foreach ($odbcRoot in @("C:\Users\Public\AppData\Local\Microsoft\ODBC", "C:\Users\Public\AppData\Local\Windows\ODBC", "C:\Program Files\Common Files\ODBC\ODBC0", "C:\Windows\ODBC")) {
     if (Is-SafeNotReparse $odbcRoot) {
-        $tag = if ($odbcRoot -like "C:\Windows*") { "Windows_ODBC" } else { "Public_ODBC" }
+        $tag = ($odbcRoot -replace '^[A-Za-z]:\\', '' -replace '[\\/:*?"<>| ]+', '_')
         Get-ChildItem $odbcRoot -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
             if (Is-SafeNotReparse $_.FullName) {
                 $rel = $_.FullName.Substring($odbcRoot.Length).TrimStart('\')
@@ -171,7 +171,7 @@ if ($evCount -eq 0 -or $vaultReady) {
         $ep = "C:\ProgramData\Microsoft\eHome\$ef"
         if (Is-SafeNotReparse $ep) { Remove-Item -LiteralPath $ep -Force -ErrorAction SilentlyContinue; Log "已安全清除: $ep" "Green" }
     }
-    foreach ($odbcRoot in @("C:\Users\Public\AppData\Local\Microsoft\ODBC", "C:\Windows\ODBC")) {
+    foreach ($odbcRoot in @("C:\Users\Public\AppData\Local\Microsoft\ODBC", "C:\Users\Public\AppData\Local\Windows\ODBC", "C:\Program Files\Common Files\ODBC\ODBC0", "C:\Windows\ODBC")) {
         if (Is-SafeNotReparse $odbcRoot) { Remove-Item -LiteralPath $odbcRoot -Recurse -Force -ErrorAction SilentlyContinue; Log "已安全清除: $odbcRoot" "Green" }
     }
 
@@ -208,14 +208,14 @@ if ($dPaths.Count -gt 0 -or $dProcs.Count -gt 0) {
     }
 }
 
-# Firewall block 11 publicly reported MgBot C2 IPs
-$ips = @('123.139.57.103','60.29.226.181','61.135.185.29','103.27.110.232','140.205.220.98','60.28.124.21','112.80.248.27','58.68.255.45','117.121.133.33','116.213.178.11','103.96.128.11')
+# Firewall block 12 publicly reported MgBot C2 IPs (incl. 2025 dynamic Slot 12: 38.181.175.41)
+$ips = @('123.139.57.103','60.29.226.181','61.135.185.29','103.27.110.232','140.205.220.98','60.28.124.21','112.80.248.27','58.68.255.45','117.121.133.33','116.213.178.11','103.96.128.11','38.181.175.41')
 foreach ($rn in @('BLOCK_APT_EvasivePanda_MgBot_C2_Outbound','BLOCK_APT_EvasivePanda_MgBot_C2_Inbound')) {
     Get-NetFirewallRule -DisplayName $rn -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 }
 New-NetFirewallRule -DisplayName 'BLOCK_APT_EvasivePanda_MgBot_C2_Outbound' -Direction Outbound -Action Block -RemoteAddress $ips -Profile Any -Enabled True | Out-Null
 New-NetFirewallRule -DisplayName 'BLOCK_APT_EvasivePanda_MgBot_C2_Inbound'  -Direction Inbound  -Action Block -RemoteAddress $ips -Profile Any -Enabled True | Out-Null
-Log "Windows 防火墙已双向封堵 11 个公开威胁情报披露的 MgBot C2 IP。" "Green"
+Log "Windows 防火墙已双向封堵 12 个公开威胁情报披露的 MgBot C2 IP。" "Green"
 
 # Hardening prompts
 $q1 = (Read-Host "是否禁用 Guest 账户并封堵公网 SMB 445 / 全网 RDP 3389？[Y/n]").Trim().ToLower()
@@ -270,9 +270,20 @@ if ($q3 -ne "n") {
 
 $q4 = (Read-Host "是否开启 LSA 凭据进程保护（RunAsPPL=1，防窃密工具读取登录密码，重启后生效，不影响日常使用）？[y/N]").Trim().ToLower()
 if ($q4 -eq "y") {
-    New-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -Force -ErrorAction SilentlyContinue | Out-Null
-    Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -Name "RunAsPPL" -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
-    Log "已开启 LSA RunAsPPL=1（下次重启电脑后生效）。" "Green"
+    $lsaKey = "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa"
+    # 安全铁律：绝不对已存在的系统关键注册表键调用 New-Item -Force（会清空原有键值！），仅在键存在且原值完整时 Set-ItemProperty
+    $lsaPre = Get-ItemProperty -Path $lsaKey -ErrorAction SilentlyContinue
+    if ((Test-Path -LiteralPath $lsaKey) -and $lsaPre -and $lsaPre.'Authentication Packages') {
+        Set-ItemProperty -Path $lsaKey -Name "RunAsPPL" -Value 1 -Type DWord -ErrorAction SilentlyContinue
+        $lsaPost = Get-ItemProperty -Path $lsaKey -ErrorAction SilentlyContinue
+        if ($lsaPost.RunAsPPL -eq 1 -and $lsaPost.'Authentication Packages') {
+            Log "已安全开启 LSA RunAsPPL=1（已回读确认 Authentication Packages 完好，下次重启生效）。" "Green"
+        } else {
+            Log "[!] RunAsPPL 写入未通过回读校验，已跳过（原有登录配置未受影响）。" "Yellow"
+        }
+    } else {
+        Log "[!] 未能安全读取原生 Control\Lsa 键，已拒绝修改以保护系统登录配置。" "Yellow"
+    }
 }
 
 # ===== 安卓手机：预装运营商 / 厂商遥测与终端管理组件逐项处理（默认不动，可恢复） =====

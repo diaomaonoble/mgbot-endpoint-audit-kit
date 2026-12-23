@@ -127,10 +127,198 @@ def scan_mgbot():
             res["odbc_no_loot_files"] = [{"name": x.name, "size": x.stat().st_size} for x in no_dir.rglob("*") if x.is_file() and not x.is_symlink()]
     if Path(r"C:\Windows\ODBC").exists():
         res["odbc_windows_exists"] = True
+    # v4.0: 新增 2024-2025 插件心跳/暂存目录与 Common Files\ODBC\ODBC0 排查
+    pstatus_hits = []
+    for pdir in (
+        Path(r"C:\Users\Public\AppData\Local\Windows\ODBC\PStatus"),
+        Path(r"C:\Users\Public\AppData\Local\Microsoft\ODBC\PStatus"),
+        Path(r"C:\Program Files\Common Files\ODBC\ODBC0\Plugin"),
+    ):
+        if pdir.exists() and not pdir.is_symlink():
+            for x in pdir.rglob("*"):
+                if x.is_file() and not x.is_symlink():
+                    pstatus_hits.append({"path": str(x), "size": x.stat().st_size})
+                    if len(pstatus_hits) >= 40:
+                        break
+    for tmp_base in (Path(r"C:\Windows\Temp"), Path(os.environ.get("TEMP", ""))):
+        if tmp_base and tmp_base.exists():
+            for sub in ("pRsm", "qmsdp", "wcdbcrk", "Sebasek"):
+                sd = tmp_base / sub
+                if sd.exists() and not sd.is_symlink():
+                    pstatus_hits.append({"path": str(sd), "size": 0})
+    res["pstatus_and_staging_hits"] = pstatus_hits
     games = Path(r"C:\Users\Public\AppData\Local\Microsoft\Games")
     if games.exists():
         res["games_tmp_files"] = [{"name": x.name, "size": x.stat().st_size} for x in games.glob("tmp*.tmp") if x.is_file() and not x.is_symlink()]
     return res
+
+
+def _match_yara_lite(data: bytes) -> list:
+    """纯 Python 零依赖静态代码特征引擎（YARA-Lite）：不依赖文件名、路径或 SHA-256，
+    即使木马改名、挪位置或重编译改几个字节导致哈希变化，只要核心代码结构仍在即可命中。
+    """
+    if len(data) < 512 or data[:2] != b"MZ":
+        return []
+    hits = []
+    # Rule 1: MgBot Loader (goopdate.dll / ClientUdpHead.dll)
+    exp_cnt = sum(1 for s in (b"GetBlacklistIndex", b"IsBlacklistInitialized", b"AddToStreamString") if s in data)
+    ehome1 = "Microsoft\\eHome\\perf.dat".encode("utf-16le")
+    ehome2 = "Microsoft\\eHome\\status.dat".encode("utf-16le")
+    if (b"ClientUdpHead.dll" in data and exp_cnt >= 2) or (ehome1 in data and ehome2 in data and b"\x63\x51\xe1\xb7" in data):
+        hits.append("MgBot_Loader_ClientUdpHead")
+
+    # Rule 2: MgBot Core Modules (UDP.dll / ClientUserModel.dll / BlackBoneModule.dll / ClientDllUdp.dll)
+    vm_hits = sum(
+        1 for s in (
+            "Type:Vitual Machine(VMware)".encode("utf-16le"),
+            "Type:Vitual Machine(VBox)".encode("utf-16le"),
+            "Folder PATH listing form volume".encode("utf-16le"),
+            "Public\\AppData\\Local\\Microsoft\\ODBC\\Plugin".encode("utf-16le"),
+        ) if s in data
+    )
+    has_rtti = (b".?AVCManagerObject@@" in data) or (b".?AVCUDTCC@@" in data)
+    if (
+        vm_hits >= 2
+        or (b"SQLGetCursorNameExW" in data and b"lame_set_out_sample" in data and has_rtti)
+        or (b"\x33\x39\x22\x39\x3e\x3d\x31\x58" in data and has_rtti)
+        or (b"ClientUserModel.dll" in data and ("VMM1002".encode("utf-16le") in data or b"VMM1002" in data))
+        or (b"BlackBoneModule.dll" in data and ("_MMapEvent_".encode("utf-16le") in data or b"_MMapEvent_" in data))
+        or (b"ClientDllUdp.dll" in data and (b".?AVCUDT" in data or b"UDT" in data))
+    ):
+        hits.append("MgBot_Core_Module")
+
+    # Rule 3: MgBot 2024-2025 Stealer Plugins (ModuleStart/ModuleStart64 ABI + known markers)
+    has_abi = (b"ModuleStart" in data) and (b"ModuleStart64" in data)
+    low = data.lower()
+    if (
+        b"45aaAbcee89E_54ddfE" in data
+        or b"mycj\\getpwdandscanlog" in low
+        or (
+            has_abi
+            and (
+                any(
+                    m in data for m in (
+                        b"MangerPath",
+                        b"UsbMovePl.dll",
+                        b"wcdbcrk.dll",
+                        b"qmsdp.dll",
+                        b"pRsm.dll",
+                        b"Cbmrpa.dll",
+                        b"Kstrcs.dll",
+                        b"MaGoo.dll",
+                        b"mailLFPassword.dll",
+                        b"jsontl.dll",
+                        b"zydgzww.dll",
+                        b".?AVPEAnalysisFromMemory@@",
+                        b".?AVCSkyDbSql@@",
+                        b".?AVCJsonObject@neb@@",
+                    )
+                )
+                or (b"pc_jin\\desktop\\boringssl" in low)
+                or (b"ReadProcessMemory64" in data and b"SetLastErrorFromX64Call" in data)
+            )
+        )
+    ):
+        hits.append("MgBot_2024_2025_Stealer_Plugin")
+    return hits
+
+
+def scan_code_signatures_and_mutexes():
+    """v4.0 防改名/防变哈希检测：
+    1) 只读探测 Windows 内核活体互斥体（OpenMutexW，绝不创建/修改）；
+    2) 在高危落盘目录按 PE 代码结构指纹（YARA-Lite）扫描，不依赖文件名与 SHA-256。
+    """
+    out = {"live_mutex_hits": [], "yara_lite_hits": [], "scanned_pe_count": 0}
+    # 1) Read-only kernel mutex probe via ctypes OpenMutexW (SYNCHRONIZE = 0x00100000)
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        k32.OpenMutexW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
+        k32.OpenMutexW.restype = ctypes.c_void_p
+        k32.CloseHandle.argtypes = [ctypes.c_void_p]
+        known_mutexes = [
+            ("Global\\VMM1002", "MgBot ClientUserModel 主控互斥体"),
+            ("Global\\VMM1002Start", "MgBot 启动同步事件"),
+            ("Global\\VMM1002TempFile", "MgBot 临时文件互斥体"),
+            ("Global\\{6E887F43-0C37-43b8-92B1-A31C3A3D2ABA}", "MgBot agentpwd.dll 凭据窃取插件互斥体"),
+            ("Global\\{27C84183-F92E-414a-BA27-FE0AF64E950E}", "MgBot magoo.dll 插件互斥体"),
+            ("a7b72436-0f14-41da-883a-dbf3455e6971", "MgBot kstrcs.dll 插件互斥体"),
+        ]
+        for mname, desc in known_mutexes:
+            h = k32.OpenMutexW(0x00100000, 0, mname)
+            if h:
+                k32.CloseHandle(h)
+                out["live_mutex_hits"].append({"mutex": mname, "desc": desc})
+    except Exception as e:
+        out["mutex_probe_error"] = str(e)
+
+    # 2) YARA-Lite PE code fingerprint scan across high-risk drop roots (<=10MB, depth <=5)
+    skip_dirs = (
+        "package cache",
+        "microsoft\\windows defender",
+        "microsoft\\windows",
+        "microsoft\\search",
+        "microsoft\\storage health",
+        "microsoft\\diagnosis",
+        "microsoft\\crypto",
+        "nvidia corporation",
+        "intel",
+        "amd",
+        "huorong",
+        "chocolatey",
+        "docker",
+        "vmware",
+        "anticheatexpert",
+        "riot games",
+    )
+    roots = [
+        Path(r"C:\ProgramData"),
+        Path(r"C:\Users\Public"),
+        Path(r"C:\Program Files\Common Files\ODBC"),
+        Path(r"C:\Windows\Temp"),
+    ]
+    scanned = 0
+    for root in roots:
+        if not root.exists():
+            continue
+        for dp, dnames, fnames in os.walk(root, followlinks=False):
+            dp_low = dp.lower()
+            if len(Path(dp).relative_to(root).parts) > 5 or any(sd in dp_low for sd in skip_dirs):
+                dnames[:] = []
+                continue
+            for fn in fnames:
+                low = fn.lower()
+                if not low.endswith((".dll", ".exe", ".bin", ".dat", ".tmp")):
+                    continue
+                fp = Path(dp) / fn
+                if fp.is_symlink():
+                    continue
+                try:
+                    st = fp.stat()
+                    if st.st_size < 512 or st.st_size > 10_000_000:
+                        continue
+                    with open(fp, "rb") as f:
+                        hdr = f.read(2)
+                        if hdr != b"MZ":
+                            continue
+                        data = hdr + f.read(10_000_000)
+                    scanned += 1
+                    matched = _match_yara_lite(data)
+                    if matched:
+                        out["yara_lite_hits"].append({
+                            "path": str(fp),
+                            "size": st.st_size,
+                            "sha256": hashlib.sha256(data).hexdigest().upper(),
+                            "rules": matched,
+                        })
+                        if len(out["yara_lite_hits"]) >= 30:
+                            break
+                except Exception:
+                    continue
+            if len(out["yara_lite_hits"]) >= 30 or scanned >= 1500:
+                break
+    out["scanned_pe_count"] = scanned
+    return out
 
 
 def scan_behavioral_evasion():
@@ -546,9 +734,10 @@ if __name__ == "__main__":
         skip_android = ("--skip-android" in sys.argv)
         data = {
             "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "kit_version": "3.4",
+            "kit_version": "4.0",
             "self_integrity": verify_self_manifest(),
             "mgbot": scan_mgbot(),
+            "code_intel": scan_code_signatures_and_mutexes(),
             "behavioral": scan_behavioral_evasion(),
             "huorong_lenovo": scan_huorong_and_lenovo(),
             "android": {"skipped_for_safety": True, "devices": [], "audits": []} if skip_android else scan_android(),
