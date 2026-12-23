@@ -14,9 +14,10 @@
 | **Filescan.io（多模块解包沙箱）** | — | 2026-12-22 匿名提交并完成服务端解包扫描：`kstrcs.dll` 定性 **`MALICIOUS (1.0)`**，`goopdate.dll` / `UDP.dll` / `BlackBoneModule.dll` / `ClientDllUdp.dll` / `ClientUserModel.dll` / `cbmrpa.dll` / `qmsdp.dll` 等 7 个模块定性 **`LIKELY_MALICIOUS (0.75)`**；`prsm.dll`（2025-04）仍呈低分漏报特征 | **已实证** |
 | **Microsoft Defender（WDSI）** | 病毒库 `1.467.103.0` 提交时，`BlackBoneModule.dll` / `agentpwd.dll` / `sebasek.dll` 等模块返回 `No malware detected` | 2026-12-22 病毒库升级至 **`1.467.118.0`** 后，16 合 1 加密样本包在本地已触发 **`Trojan:Win32/Malgent!MSR`** 高危拦截；*注：各漏报单模块独立补签情况仍待 WDSI 终审复核* | **部分生效 · 待复核** |
 | **ESET Research** | — | 脱敏技术包已送达并获官方自动追踪工单（已入分析师队列，编号略） | **已立案** |
-| **火绒安全实验室** | — | 脱敏样本与 OEM 引擎差异反馈已送达，**实验室已回信确认将重新核实提交的样本信息**（并说明第三方 OEM 套件侧问题不在其直接处理范围） | **已回信核查** |
+| **火绒安全实验室** | — | **2026-12-23 10:18 正式回信确认**：已获取其中 **5 个样本并排期近期病毒库更新后可查杀**；因其余 11 个全新变种无法直接拉取，已应实验室请求将全部 16 份脱敏加密样本包（`infected`）直接补发完成全量补库 | **已确认补库 · 全量补发** |
+| **SophosLabs** | — | 2026-12-22 已正式签发追踪工单立案（编号略） | **已立案** |
 | **Proofpoint Emerging Threats（ET Open）** | — | 已向 ET 规则团队正式提交实测验证的 2 条 MgBot 64 字节定制 UDTv4 握手包与第 12 号活跃 C2 Suricata/Snort 规则 | **已投递** |
-| **Volexity / SophosLabs / Fortinet FortiGuard / Cisco Talos** | — | 16 份样本哈希、12 组 C2、公开下载索引与开源检测规则集均已送达对应威胁研究入口 | **已送达** |
+| **Volexity / Fortinet FortiGuard / Cisco Talos** | — | 16 份样本哈希、12 组 C2、公开下载索引与开源检测规则集均已送达对应威胁研究入口 | **已送达** |
 | **Jotti's Malware Scan** | 16/16 全量完成扫描 | 已进入参与厂商样本共享池（覆盖多款主流引擎） | **已分发** |
 
 ---
@@ -25,7 +26,7 @@
 
 | 上游开源仓库 | 规则类型 | Pull Request | 当前状态 |
 |---|---|---|---|
-| **SigmaHQ / sigma**（全球主流 SIEM 规则库） | Windows Image Load + File Event（2 条） | [`SigmaHQ/sigma#6831`](https://github.com/SigmaHQ/sigma/pull/6831) | **Open · CI 绿灯（Review Needed）** |
+| **SigmaHQ / sigma**（全球主流 SIEM 规则库） | Windows Image Load + File Event（2 条） | [`SigmaHQ/sigma#6831`](https://github.com/SigmaHQ/sigma/pull/6831) | **Open · 7 套真实 Windows 误报基线全绿，已按 2026 ATT&CK 规范修复提交** |
 | **Neo23x0 / signature-base**（Nextron THOR / LOKI 规则库） | YARA 规则（DRL 1.1，3 条） | [`Neo23x0/signature-base#454`](https://github.com/Neo23x0/signature-base/pull/454) | **Open · Mergeable** |
 | **Yara-Rules / rules**（社区 YARA 规则库） | YARA 规则（7 条） | [`Yara-Rules/rules#465`](https://github.com/Yara-Rules/rules/pull/465) | **Open · Mergeable** |
 
