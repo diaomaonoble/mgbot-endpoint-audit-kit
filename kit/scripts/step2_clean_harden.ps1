@@ -1,7 +1,7 @@
 ﻿#Requires -RunAsAdministrator
 $ErrorActionPreference = "Continue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$Host.UI.RawUI.WindowTitle = "第 2 步：v4.0 零白名单加密留证 + 反符号链接抗复活清毒 + 安全加固"
+$Host.UI.RawUI.WindowTitle = "第 2 步：v4.1 零白名单加密留证 + 反符号链接抗复活清毒 + 安全加固"
 
 $PackRoot = Split-Path -Parent $PSScriptRoot
 $PyExe    = Join-Path $PackRoot "python\python.exe"

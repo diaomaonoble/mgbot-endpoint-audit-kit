@@ -223,8 +223,20 @@ def _match_yara_lite(data: bytes) -> list:
     return hits
 
 
+def _should_skip_dir(dp: str, root: Path, skip_segments: set[str], skip_rel_prefixes: tuple[str, ...]) -> bool:
+    """按路径段精确判断是否跳过良性目录（禁止对完整路径做子串匹配，避免 'amd' 误命中 'progr[amd]ata'）。"""
+    rel_parts = Path(dp).relative_to(root).parts
+    if not rel_parts:
+        return False
+    parts_low = [p.lower() for p in rel_parts]
+    if any(seg in skip_segments for seg in parts_low):
+        return True
+    rel_low = "\\".join(parts_low)
+    return any(rel_low == pfx or rel_low.startswith(pfx + "\\") for pfx in skip_rel_prefixes)
+
+
 def scan_code_signatures_and_mutexes():
-    """v4.0 防改名/防变哈希检测：
+    """v4.1 防改名/防变哈希检测：
     1) 只读探测 Windows 内核活体互斥体（OpenMutexW，绝不创建/修改）；
     2) 在高危落盘目录按 PE 代码结构指纹（YARA-Lite）扫描，不依赖文件名与 SHA-256。
     """
@@ -253,14 +265,8 @@ def scan_code_signatures_and_mutexes():
         out["mutex_probe_error"] = str(e)
 
     # 2) YARA-Lite PE code fingerprint scan across high-risk drop roots (<=10MB, depth <=5)
-    skip_dirs = (
+    skip_segments = {
         "package cache",
-        "microsoft\\windows defender",
-        "microsoft\\windows",
-        "microsoft\\search",
-        "microsoft\\storage health",
-        "microsoft\\diagnosis",
-        "microsoft\\crypto",
         "nvidia corporation",
         "intel",
         "amd",
@@ -270,6 +276,17 @@ def scan_code_signatures_and_mutexes():
         "vmware",
         "anticheatexpert",
         "riot games",
+        "anaconda3",
+        "miniconda3",
+    }
+    skip_rel_prefixes = (
+        "microsoft\\windows defender",
+        "microsoft\\windows",
+        "microsoft\\search",
+        "microsoft\\storage health",
+        "microsoft\\diagnosis",
+        "microsoft\\crypto",
+        "microsoft\\visualstudio",
     )
     roots = [
         Path(r"C:\ProgramData"),
@@ -282,10 +299,14 @@ def scan_code_signatures_and_mutexes():
         if not root.exists():
             continue
         for dp, dnames, fnames in os.walk(root, followlinks=False):
-            dp_low = dp.lower()
-            if len(Path(dp).relative_to(root).parts) > 5 or any(sd in dp_low for sd in skip_dirs):
+            rel_depth = len(Path(dp).relative_to(root).parts)
+            if rel_depth > 5 or _should_skip_dir(dp, root, skip_segments, skip_rel_prefixes):
                 dnames[:] = []
                 continue
+            dnames[:] = [
+                d for d in dnames
+                if not _should_skip_dir(str(Path(dp) / d), root, skip_segments, skip_rel_prefixes)
+            ]
             for fn in fnames:
                 low = fn.lower()
                 if not low.endswith((".dll", ".exe", ".bin", ".dat", ".tmp")):
@@ -315,15 +336,15 @@ def scan_code_signatures_and_mutexes():
                             break
                 except Exception:
                     continue
-            if len(out["yara_lite_hits"]) >= 30 or scanned >= 1500:
+            if len(out["yara_lite_hits"]) >= 30 or scanned >= 2500:
                 break
     out["scanned_pe_count"] = scanned
     return out
 
 
 def scan_behavioral_evasion():
-    """v3.4 通用行为扫描（参考主流安全厂商关于 DLL 侧载与银狐/ValleyRAT 公开技术分析）：
-    1) 过滤常见良性路径（Storage Health / AntiCheatExpert / GameViewer / SakuraFrpService 等）；
+    """v4.1 通用行为扫描（参考主流安全厂商关于 DLL 侧载与银狐/ValleyRAT 公开技术分析）：
+    1) 按路径段精确过滤常见良性目录（修复 v4.0 子串匹配误跳 C:\\ProgramData 缺陷）；
     2) 高熵加密载荷下限 64KB（覆盖公开报告中常见的数十 KB 加密载荷）；
     3) 检测 >=80MB 超大填充 DLL（参考公开报告中银狐/ValleyRAT 常用的大体积绕扫描手法）；
     4) 全程跳过符号链接，防死循环与目录穿越。
@@ -333,14 +354,8 @@ def scan_behavioral_evasion():
         "high_entropy_blobs": [],
         "bloated_binaries": [],
     }
-    skip_dirs = {
+    skip_segments = {
         "package cache",
-        "microsoft\\windows defender",
-        "microsoft\\windows",
-        "microsoft\\search",
-        "microsoft\\storage health",
-        "microsoft\\diagnosis",
-        "microsoft\\crypto",
         "nvidia corporation",
         "intel",
         "amd",
@@ -349,25 +364,36 @@ def scan_behavioral_evasion():
         "docker",
         "vmware",
         "anticheatexpert",
-        "uu\\gameviewer",
-        "netease\\gameviewer",
         "sakurafrpservice",
         "riot games",
-        "tencent\\wechat",
+        "anaconda3",
+        "miniconda3",
     }
+    skip_rel_prefixes = (
+        "microsoft\\windows defender",
+        "microsoft\\windows",
+        "microsoft\\search",
+        "microsoft\\storage health",
+        "microsoft\\diagnosis",
+        "microsoft\\crypto",
+        "microsoft\\visualstudio",
+        "uu\\gameviewer",
+        "netease\\gameviewer",
+        "tencent\\wechat",
+    )
     roots = [Path(r"C:\ProgramData"), Path(r"C:\Users\Public")]
     for root in roots:
         if not root.exists():
             continue
         for dp, dnames, fnames in os.walk(root, followlinks=False):
-            dp_low = dp.lower()
             rel_depth = len(Path(dp).relative_to(root).parts)
-            if rel_depth > 4:
+            if rel_depth > 4 or _should_skip_dir(dp, root, skip_segments, skip_rel_prefixes):
                 dnames[:] = []
                 continue
-            if any(sd in dp_low for sd in skip_dirs):
-                dnames[:] = []
-                continue
+            dnames[:] = [
+                d for d in dnames
+                if not _should_skip_dir(str(Path(dp) / d), root, skip_segments, skip_rel_prefixes)
+            ]
             exes = [f for f in fnames if f.lower().endswith(".exe")]
             dlls = [f for f in fnames if f.lower().endswith(".dll")]
             # 1) DLL 侧载候选目录：ProgramData / Users\Public 下同时存在 exe 与 dll（<=15 文件）
@@ -734,7 +760,7 @@ if __name__ == "__main__":
         skip_android = ("--skip-android" in sys.argv)
         data = {
             "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "kit_version": "4.0",
+            "kit_version": "4.1",
             "self_integrity": verify_self_manifest(),
             "mgbot": scan_mgbot(),
             "code_intel": scan_code_signatures_and_mutexes(),

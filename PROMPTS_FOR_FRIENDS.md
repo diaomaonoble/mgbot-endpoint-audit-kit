@@ -1,10 +1,10 @@
-# 给外部朋友使用的开场文案与 AI 接手提示词（v4.0）
+# 给外部朋友使用的开场文案与 AI 接手提示词（v4.1）
 
 - **开源仓库（全明文可审计）**：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit
-- **v4.0 发布页**：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.0
-- **v4.0 压缩包直链**：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/download/v4.0/Endpoint-Audit-Kit-v4.0.zip
-- **整包 SHA-256**：`B0CB0184966E7F4029B903F426397CCA044633761214BDBA9D7F8B6B5A775CE8`
-- **12 位防伪指纹**：`502B-736A-48D2`
+- **v4.1 发布页**：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.1
+- **v4.1 压缩包直链**：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/download/v4.1/Endpoint-Audit-Kit-v4.1.zip
+- **整包 SHA-256**：`48E4837A59CEBBD7AC66BE610BDDC2A5D91AD6C30AF4542DC640252F58ABA727`
+- **12 位防伪指纹**：`4F5D-FCC9-91E4`
 
 > 使用原则：有本机 AI 助手（Claude Code / Antigravity / Cursor / Codex / Trae / OpenClaw 等）的朋友**无需手动上 GitHub 下载**，直接把【场景一】或【测试版】提示词粘给自己的 AI 即可全自动拉包、验签、体检、复核。
 
@@ -16,22 +16,22 @@
 **朋友的操作**：不用手动下载任何东西，直接复制下面这段粘贴给自己的 AI 即可：
 
 ```text
-请帮我使用开源离线安全自查工具包 Endpoint Audit Kit v4.0 给我的 Windows 电脑（以及可选的安卓手机）做一次全面只读安全体检与深度复核。
+请帮我使用开源离线安全自查工具包 Endpoint Audit Kit v4.1 给我的 Windows 电脑（以及可选的安卓手机）做一次全面只读安全体检与深度复核。
 
 【官方开源地址与防伪基准（必须逐项校验）】
 - GitHub 仓库（纯明文源码，可先审阅）：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit
-- Release 发布页：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.0
-- 压缩包直链：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/download/v4.0/Endpoint-Audit-Kit-v4.0.zip
-- 整包 SHA-256：B0CB0184966E7F4029B903F426397CCA044633761214BDBA9D7F8B6B5A775CE8
-- 启动 12 位防伪指纹：502B-736A-48D2
+- Release 发布页：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.1
+- 压缩包直链：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/download/v4.1/Endpoint-Audit-Kit-v4.1.zip
+- 整包 SHA-256：48E4837A59CEBBD7AC66BE610BDDC2A5D91AD6C30AF4542DC640252F58ABA727
+- 启动 12 位防伪指纹：4F5D-FCC9-91E4
 
 【执行流程与安全铁律（严格分两阶段）】
 
 一、第一阶段：自动下载、验签与只读深度复核（本阶段严禁修改系统、严禁删文件、严禁停服务）
 1. 下载与防篡改校验：
-   - 从上方直链下载 Endpoint-Audit-Kit-v4.0.zip（若网络受限可提示我开代理或手动下载）到一个独立临时目录（如桌面或非系统盘新建文件夹）；
-   - 计算压缩包 SHA-256，必须严格等于 B0CB0184966E7F4029B903F426397CCA044633761214BDBA9D7F8B6B5A775CE8；不一致立刻删除并停止！
-   - 先用 Expand-Archive 解压到磁盘独立目录（仅解压不运行），再对【磁盘落盘后的真实路径】调用 Get-AuthenticodeSignature -LiteralPath 校验内置 python\python.exe（Python Software Foundation 官签）和 bin\adb.exe（Google LLC 官签）——严禁在压缩包内存流里用 Get-AuthenticodeSignature -Content 验 PE 签名（PowerShell 的 -Content 参数不支持二进制 .exe/.dll 的 PE 签名校验，会误报 NotSigned）；随后运行 python\python.exe scripts\v3_deep_engine.py verify，确认 ok=true 且 short_fp == 502B-736A-48D2。
+   - 从上方直链下载 Endpoint-Audit-Kit-v4.1.zip（若网络受限可提示我开代理或手动下载）到一个独立临时目录（如桌面或非系统盘新建文件夹）；
+   - 计算压缩包 SHA-256，必须严格等于 48E4837A59CEBBD7AC66BE610BDDC2A5D91AD6C30AF4542DC640252F58ABA727；不一致立刻删除并停止！
+   - 先用 Expand-Archive 解压到磁盘独立目录（仅解压不运行），再对【磁盘落盘后的真实路径】调用 Get-AuthenticodeSignature -LiteralPath 校验内置 python\python.exe（Python Software Foundation 官签）和 bin\adb.exe（Google LLC 官签）——严禁在压缩包内存流里用 Get-AuthenticodeSignature -Content 验 PE 签名（PowerShell 的 -Content 参数不支持二进制 .exe/.dll 的 PE 签名校验，会误报 NotSigned）；随后运行 python\python.exe scripts\v3_deep_engine.py verify，确认 ok=true 且 short_fp == 4F5D-FCC9-91E4。
 2. 运行只读体检（会在桌面自动生成体检报告文件夹）：
    - 先提醒我「如需最高断网隔离，可先断网再运行；或授权在联网状态下仅执行只读体检」；
    - 经我同意后以管理员权限运行 scripts\step1_audit.ps1（首次体检先不插手机）；如果你当前环境没有管理员权限或卡在 UAC 提权，直接暂停并给出解压目录路径，让我手动双击「1_一键只读体检_先断网再点我.bat」，等我跑完告诉你再继续。
@@ -60,21 +60,21 @@
 **核心目的**：在完整帮朋友做完安全体检的同时，让对方的 AI 助手**全程记录提示词执行与工具包运行中的每处卡点、报错、误报和改进建议**，并生成一份**严格去除个人隐私的脱敏反馈日志**，由朋友肉眼核对后手动发回给你，方便迭代下一版（如 `v4.1`）。
 
 ```text
-请帮我参与开源离线安全自查工具包 Endpoint Audit Kit v4.0 的内测试用：既要帮我认真完成本机（及可选安卓手机）的只读安全体检与深度复核，又要在全程记录一份【严格去隐私的测试与改进日志】，方便工具作者后续优化工具包和提示词。
+请帮我参与开源离线安全自查工具包 Endpoint Audit Kit v4.1 的内测试用：既要帮我认真完成本机（及可选安卓手机）的只读安全体检与深度复核，又要在全程记录一份【严格去隐私的测试与改进日志】，方便工具作者后续优化工具包和提示词。
 
 【官方开源地址与防伪基准（必须逐项校验）】
 - GitHub 仓库：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit
-- Release 发布页：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.0
-- 压缩包直链：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/download/v4.0/Endpoint-Audit-Kit-v4.0.zip
-- 整包 SHA-256：B0CB0184966E7F4029B903F426397CCA044633761214BDBA9D7F8B6B5A775CE8
-- 启动 12 位防伪指纹：502B-736A-48D2
+- Release 发布页：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.1
+- 压缩包直链：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/download/v4.1/Endpoint-Audit-Kit-v4.1.zip
+- 整包 SHA-256：48E4837A59CEBBD7AC66BE610BDDC2A5D91AD6C30AF4542DC640252F58ABA727
+- 启动 12 位防伪指纹：4F5D-FCC9-91E4
 
 ========================================================================
 第一部分：安全体检执行协议（与正式版一致，零缩水）
 ========================================================================
 1. 下载与防篡改校验：
-   - 从上方直链下载 Endpoint-Audit-Kit-v4.0.zip 到独立目录，校验 SHA-256 必须严格匹配；
-   - 必须先用 Expand-Archive 解压到磁盘后再对真实路径调用 Get-AuthenticodeSignature -LiteralPath 校验 python\python.exe（PSF 官签）和 bin\adb.exe（Google 官签，严禁用 -Content 对 ZIP 内存流验 PE 签名，否则会误报 NotSigned），最后运行 verify 确认 ok=true 且指纹为 502B-736A-48D2。
+   - 从上方直链下载 Endpoint-Audit-Kit-v4.1.zip 到独立目录，校验 SHA-256 必须严格匹配；
+   - 必须先用 Expand-Archive 解压到磁盘后再对真实路径调用 Get-AuthenticodeSignature -LiteralPath 校验 python\python.exe（PSF 官签）和 bin\adb.exe（Google 官签，严禁用 -Content 对 ZIP 内存流验 PE 签名，否则会误报 NotSigned），最后运行 verify 确认 ok=true 且指纹为 4F5D-FCC9-91E4。
 2. 只读体检（本阶段严禁改系统、严禁删文件、严禁加杀软白名单）：
    - 提醒我离线/联网说明，经我同意后以管理员权限运行 1 号只读体检（scripts\step1_audit.ps1，首次不插手机；若我想顺便测安卓手机，确认电脑安全后再插线重跑）；
    - 如果你当前没有管理员权限或无法自动通过 UAC 提权，请直接暂停并把解压目录路径发给我，让我手动双击「1_一键只读体检_先断网再点我.bat」，等我跑完回复你后再继续。
@@ -85,7 +85,7 @@
 ========================================================================
 第二部分：内测改进日志采集与「硬性隐私脱敏」规范（重点！）
 ========================================================================
-在完成体检复核后，请在桌面生成一份独立文件：《脱敏试用日志_EndpointAuditKit_v4.0.md》，并把全文直接展示在对话里让我检查。
+在完成体检复核后，请在桌面生成一份独立文件：《脱敏试用日志_EndpointAuditKit_v4.1.md》，并把全文直接展示在对话里让我检查。
 
 【日志必须包含的 6 个板块（面向优化工具包与提示词）】
 1. 脱敏环境画像：
@@ -118,17 +118,17 @@
 ## 场景三：发给朋友的简洁转发通知文案（微信 / 聊天软件直接转发）
 
 ```text
-最近公开安全研究（ESET、卡巴斯基及国内主流安全厂商报告）披露了不少隐蔽木马手法（比如更新链路劫持投毒的 MgBot，以及借假安装包、超大填充 DLL 和杀软白名单绕过检测的银狐远控）。我做了个开源、纯本地离线的自查工具包（Endpoint Audit Kit v4.0），代码全公开：
+最近公开安全研究（ESET、卡巴斯基及国内主流安全厂商报告）披露了不少隐蔽木马手法（比如更新链路劫持投毒的 MgBot，以及借假安装包、超大填充 DLL 和杀软白名单绕过检测的银狐远控）。我做了个开源、纯本地离线的自查工具包（Endpoint Audit Kit v4.1），代码全公开：
 
 - GitHub 仓库：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit
-- v4.0 下载页：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.0
-- 压缩包直链：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/download/v4.0/Endpoint-Audit-Kit-v4.0.zip
-- 整包 SHA-256：B0CB0184966E7F4029B903F426397CCA044633761214BDBA9D7F8B6B5A775CE8
-- 12 位防伪指纹：502B-736A-48D2
+- v4.1 下载页：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.1
+- 压缩包直链：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/download/v4.1/Endpoint-Audit-Kit-v4.1.zip
+- 整包 SHA-256：48E4837A59CEBBD7AC66BE610BDDC2A5D91AD6C30AF4542DC640252F58ABA727
+- 12 位防伪指纹：4F5D-FCC9-91E4
 
 【两种最省事用法】
 - 如果你电脑装了 AI 编程助手（Claude Code / Cursor / Antigravity / Codex 等）：不用手动下载，直接把我紧接着发你的「AI 全自动提示词」粘给它，它会自动从 GitHub 下载、验哈希、跑只读体检并给你大白话结论！
-- 如果你平时只用网页版 AI（豆包 / DeepSeek / ChatGPT 等）：从上面下载页下完 zip -> 先拔网线/关 Wi-Fi 解压 -> 双击「1_一键只读体检_先断网再点我.bat」核对指纹 502B-736A-48D2 -> 把桌面生成的 3 个文件拖给你的 AI + 粘贴「网页版 AI 提示词」即可。
+- 如果你平时只用网页版 AI（豆包 / DeepSeek / ChatGPT 等）：从上面下载页下完 zip -> 先拔网线/关 Wi-Fi 解压 -> 双击「1_一键只读体检_先断网再点我.bat」核对指纹 4F5D-FCC9-91E4 -> 把桌面生成的 3 个文件拖给你的 AI + 粘贴「网页版 AI 提示词」即可。
 ```
 
 ---
@@ -136,11 +136,11 @@
 ## 场景四：给朋友粘贴给【网页版 AI】（豆包 / DeepSeek / ChatGPT / Claude / Gemini）的提示词
 
 ```text
-我想用开源离线安全工具包 Endpoint Audit Kit v4.0 给自己的 Windows 电脑（和/或安卓手机）做一次安全体检与复核：
+我想用开源离线安全工具包 Endpoint Audit Kit v4.1 给自己的 Windows 电脑（和/或安卓手机）做一次安全体检与复核：
 - 项目仓库：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit
-- v4.0 发布页：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.0
-- 压缩包 SHA-256：B0CB0184966E7F4029B903F426397CCA044633761214BDBA9D7F8B6B5A775CE8
-- 12 位防伪指纹：502B-736A-48D2
+- v4.1 发布页：https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.1
+- 压缩包 SHA-256：48E4837A59CEBBD7AC66BE610BDDC2A5D91AD6C30AF4542DC640252F58ABA727
+- 12 位防伪指纹：4F5D-FCC9-91E4
 
 （如果我还没跑完体检，请先用 3 句话教我断网解压并运行 1 号只读体检脚本；如果我已经上传了桌面《安全体检结果_*》里的 3 个文件：01_安全体检报告_人话版.txt、02_技术证据详情.json、AI_接手深度排查指南_发给你的AI看.txt，请立刻按下面要求帮我复核）：
 
@@ -161,7 +161,7 @@
 ## 场景五：安卓手机专项提示词（ADB 连线排障 + 区分病毒与预装运营商遥测）
 
 ```text
-我想用开源工具包 Endpoint Audit Kit v4.0（https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.0）检查我的安卓手机，请你全程用大白话分步引导我：
+我想用开源工具包 Endpoint Audit Kit v4.1（https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/releases/tag/v4.1）检查我的安卓手机，请你全程用大白话分步引导我：
 
 1. 手机型号：<填写你的手机品牌和型号，如 OPPO Reno / 华为 / 小米 / vivo>
 2. 手机卡运营商：<移动 / 联通 / 电信 / 广电>
