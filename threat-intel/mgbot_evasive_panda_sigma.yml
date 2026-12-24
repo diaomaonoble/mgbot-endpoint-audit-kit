@@ -6,13 +6,14 @@ description: >
   legitimate digitally signed AvastBrowserUpdate.exe (v1.8.1697.6) is abused to sideload a malicious
   goopdate.dll (internal export ClientUdpHead.dll) from non-standard directories such as ProgramData.
 references:
-  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_2025_PUBLIC_IOCS.md
+  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_STORMBAMBOO_2025_DEEP_REPORT_EN.md
 author: mgbot-endpoint-audit-kit contributors (community defensive rule)
 date: 2026-12-22
+modified: 2026-12-24
 tags:
-  - attack.defense_evasion
+  - attack.defense-evasion
   - attack.persistence
-  - attack.t1574.002
+  - attack.t1574.001
 logsource:
   category: image_load
   product: windows
@@ -38,13 +39,14 @@ title: Evasive Panda (MgBot) Known Plugin Staging & Heartbeat File Creation (PSt
 id: 6d48a1c0-9b3e-4c72-9f11-8e24a1222002
 status: experimental
 description: >
-  Detects creation of MgBot plugin heartbeat (.nom / .stp / .cfg) and temporary exfiltration staging files
-  under Users\Public\AppData\Local\Windows\ODBC\PStatus, Microsoft\ODBC\PStatus, or plugin temp directories
-  (pRsm, qmsdp, wcdbcrk, Sebasek) observed in 2024-2025 MgBot builds.
+  Detects creation of MgBot plugin heartbeat (.nom / .stp / .cfg), unpacked x64 Firefox stealer drops
+  (ffpwd64.dll / FirefoxLoginsStealer_x64dll.dll), and temporary exfiltration staging files under
+  Users\Public\AppData\Local\Windows\ODBC\PStatus, Microsoft\ODBC\PStatus, or plugin temp directories.
 references:
-  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_2025_PUBLIC_IOCS.md
+  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_STORMBAMBOO_2025_DEEP_REPORT_EN.md
 author: mgbot-endpoint-audit-kit contributors (community defensive rule)
 date: 2026-12-22
+modified: 2026-12-24
 tags:
   - attack.collection
   - attack.execution
@@ -68,7 +70,13 @@ detection:
       - '\temp\qmsdp\data\'
       - '\temp\wcdbcrk\data\'
       - '\temp\Sebasek\tmp\'
-  condition: selection_pstatus or selection_plugin_tmp
+  selection_x64_drop:
+    TargetFilename|endswith:
+      - '\ffpwd64.dll'
+      - '\FirefoxLoginsStealer_x64dll.dll'
+      - '\sdjndkla.txt'
+      - '.tree.adfjoi'
+  condition: selection_pstatus or selection_plugin_tmp or selection_x64_drop
 falsepositives:
   - None expected in standard Windows environments.
 level: critical
@@ -80,9 +88,10 @@ description: >
   Detects creation or modification of a Windows service named VTS pointing to executables inside
   ProgramData or Users\Public directories, matching MgBot loader persistence.
 references:
-  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_2025_PUBLIC_IOCS.md
+  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_STORMBAMBOO_2025_DEEP_REPORT_EN.md
 author: mgbot-endpoint-audit-kit contributors (community defensive rule)
 date: 2026-12-22
+modified: 2026-12-24
 tags:
   - attack.persistence
   - attack.t1543.003
@@ -103,18 +112,19 @@ falsepositives:
   - Legitimate third-party software installing a service named VTS from ProgramData (verify binary signature).
 level: high
 ---
-title: Evasive Panda (MgBot) UDP/UDT Network Connection to 2025 Dynamic C2 Slot 12
+title: Evasive Panda (MgBot) UDP/UDT Network Connection to Known HK/US C2 Slots
 id: 6d48a1c0-9b3e-4c72-9f11-8e24a1222004
 status: experimental
 description: >
   Detects outbound UDP connections to newly uncovered 2025 dynamically pushed MgBot C2 endpoint
-  38.181.175.41:9999 (Slot 12 in Default.def) or Hong Kong C2 slots 103.96.128.11:9999 / 103.27.110.232:12086.
+  38.181.175.41:9999 (Slot 11 in Default.def) or long-running Hong Kong Wuzhouhulian C2 slot 103.96.128.11:9999.
 references:
-  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_2025_PUBLIC_IOCS.md
+  - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_STORMBAMBOO_2025_DEEP_REPORT_EN.md
 author: mgbot-endpoint-audit-kit contributors (community defensive rule)
 date: 2026-12-22
+modified: 2026-12-24
 tags:
-  - attack.command_and_control
+  - attack.command-and-control
   - attack.t1095
 logsource:
   category: network_connection
@@ -134,5 +144,5 @@ detection:
       - 12086
   condition: selection_c2_slot12 or selection_c2_hk
 falsepositives:
-  - Rare IP reassignment on shared cloud hosting; correlate with process path and Suricata UDTv4 handshake rule.
+  - Rare IP reassignment on shared hosting; correlate with process path and Suricata UDTv4 handshake rules.
 level: high
