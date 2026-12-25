@@ -116,8 +116,9 @@ title: Evasive Panda (MgBot) UDP/UDT Network Connection to Known HK/US C2 Slots
 id: 6d48a1c0-9b3e-4c72-9f11-8e24a1222004
 status: experimental
 description: >
-  Detects outbound UDP connections to newly uncovered 2025 dynamically pushed MgBot C2 endpoint
-  38.181.175.41:9999 (Slot 11 in Default.def) or long-running Hong Kong Wuzhouhulian C2 slot 103.96.128.11:9999.
+  Detects outbound UDP connections to 2025 historical dynamically pushed MgBot C2 endpoint
+  38.181.175.41:9999 (Slot 11 in Default.def; note IP block was reassigned to OWS AS984 in Nov 2026,
+  use for historical hunting or correlate with UDTv4 protocol) or Hong Kong Wuzhouhulian C2 slot 103.96.128.11:9999.
 references:
   - https://github.com/diaomaonoble/mgbot-endpoint-audit-kit/blob/main/threat-intel/MGBOT_STORMBAMBOO_2025_DEEP_REPORT_EN.md
 author: mgbot-endpoint-audit-kit contributors (community defensive rule)

@@ -31,7 +31,7 @@
    - Live interrogation also mapped **26 C2 opcodes (`100004`–`100097`)**, confirmed `UDP.dll` reuses the C2's incoming DES key for replies, and discovered a null-payload boundary bug on opcode `100082` that crashes the host service within 19ms.
 5. **Single 3-Year GoDaddy + Cloudflare Operator Account Cluster & 8-Year HK C2 Pool**:
    - Authoritative RDAP correlation across Volexity's public `StormBamboo` IOCs revealed **4 attacker domains spanning 3 years (`2023-08` → `2026-08`) managed under the exact same GoDaddy registrar + identical Cloudflare nameserver pair (`lindsey.ns.cloudflare.com` + `memphis.ns.cloudflare.com`)**, with `prosperousera.com` and `dorje-shugden.com` registered on the same workday (`2025-10-16` 09:45 / 16:16 UTC+8) and renewed to the exact same second (`2026-08-29T12:52:51Z`).
-   - Cross-referencing ESET (`2022`), Volexity (`2024`, `2026-12`), and this sample (`2018` Slot 10) proves continuous **8-year C2 rental inside `103.96.128.0/22` (`AS136798`, Wuzhouhulian International Co., Limited, Hong Kong)** across at least 5 IPs (`.128.11`, `.128.44`, `.130.107`, `.130.2`, `.131.150`), alongside the newly pushed 2025 live C2 **`38.181.175.41:9999`** (Cogent `AS174` / Hong Kong OFCA License #1920 `Octopus Web Services Limited`, `AS984`).
+   - Cross-referencing ESET (`2022`), Volexity (`2024`, `2026-12`), and this sample (`2018` Slot 10) proves continuous **8-year C2 rental inside `103.96.128.0/22` (`AS136798`, Wuzhouhulian International Co., Limited, Hong Kong)** across at least 5 IPs (`.128.11`, `.128.44`, `.130.107`, `.130.2`, `.131.150`), alongside the dynamically pushed **2025 historical C2 `38.181.175.41:9999`** (observed `2025-09`–`2025-11`; **note: IP block was subsequently acquired/reassigned by `Octopus Web Services Limited` `AS984` in Nov 2026 — historical indicator only, do not attribute post-Nov-2026 hosts without UDTv4 protocol correlation**).
 
 ---
 
@@ -99,7 +99,7 @@ Authoritative RDAP lookup across Volexity's public `StormBamboo` domain list ide
 
 ### 3.2 Persistent Hong Kong C2 Hosting Pool (2018–2026)
 - **`AS136798` (`WUZHOUHULIAN INTERNATIONAL CO., LIMITED`, `103.96.128.0/22`, Hong Kong)**: Repeatedly observed across 8 years — `103.96.128.11:9999` (this sample, 2018), `103.96.128.44` (ESET 2022), `103.96.130.107` (Volexity 2024), `103.96.130.2` & `103.96.131.150` (Volexity 2026-12). *(Note: Public RDAP does not support conflating this Hong Kong registered entity with similarly named mainland companies; no unproven attribution is made.)*
-- **`38.181.175.41:9999`** (Dynamically pushed `2025-09-03` in `Default.def`, still live in Shodan InternetDB): Cogent `AS174` / leased to Hong Kong OFCA License #1920 operator `Octopus Web Services Limited` (`AS984`); flagged on AlienVault OTX 48 days later (`2025-10-21`).
+- **`38.181.175.41:9999` [Historical / Reassigned]** (Dynamically pushed `2025-09-03` in `Default.def`; independently flagged on AlienVault OTX `2025-10-21`–`2025-11-20`): **Operator Clarification (2026-12-24)** — `Octopus Web Services Limited` (`AS984`, current holder of the prefix) confirmed that they acquired this IP block in **November 2026** and that the current ECS instance was newly created on **2026-12-08**. Consequently, `38.181.175.41` must be treated strictly as a **2025 historical C2 indicator (prior allocation)** and must **not** be attributed to OWS or its post-Nov-2026 tenants unless live MgBot UDTv4 traffic is independently observed.
 
 ---
 

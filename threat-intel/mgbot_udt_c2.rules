@@ -14,7 +14,9 @@
 
 alert udp $HOME_NET any -> $EXTERNAL_NET any (msg:"APT Evasive Panda MgBot Custom UDTv4 Control Handshake (MSS=1400 Window=8192)"; dsize:64; content:"|80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 01|"; offset:0; depth:24; content:"|00 00 05 78 00 00 20 00 00 00 00 01|"; offset:28; depth:12; content:"|00 00 00 00|"; offset:44; depth:4; classtype:trojan-activity; sid:2026122201; rev:2;)
 
-alert udp $HOME_NET any -> 38.181.175.41 9999 (msg:"APT Evasive Panda MgBot 2025 Dynamic C2 Slot 12 Traffic (38.181.175.41:9999)"; classtype:trojan-activity; sid:2026122202; rev:2;)
+# Note on 38.181.175.41 (sid:2026122202): Historical 2025-09..11 MgBot C2; IP block was reassigned to OWS (AS984) in Nov 2026.
+# Prefer protocol-based rules (sid:2026122201 / 2026122403) for current traffic; treat IP-only rule as historical/hunting context.
+alert udp $HOME_NET any -> 38.181.175.41 9999 (msg:"APT Evasive Panda MgBot 2025 Historical Dynamic C2 Slot 12 (38.181.175.41:9999 - Reassigned Nov 2026)"; classtype:trojan-activity; sid:2026122202; rev:3;)
 
 alert udp $HOME_NET any -> $EXTERNAL_NET any (msg:"APT Evasive Panda MgBot Parallel UDTv4 Data Channel Handshake (MSS=1500 Window=8192)"; dsize:64; content:"|80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 01|"; offset:0; depth:24; content:"|00 00 05 dc 00 00 20 00 00 00 00 01|"; offset:28; depth:12; content:"|00 00 00 00|"; offset:44; depth:4; classtype:trojan-activity; sid:2026122403; rev:1;)
 
