@@ -23,7 +23,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-VERSION = "4.1"
+VERSION = "4.2"
 ZIP_TOP_DIR = f"Endpoint-Audit-Kit-v{VERSION}"
 ZIP_NAME = f"Endpoint-Audit-Kit-v{VERSION}.zip"
 

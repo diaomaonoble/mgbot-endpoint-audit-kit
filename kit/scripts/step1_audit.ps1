@@ -1,7 +1,7 @@
 ﻿#Requires -RunAsAdministrator
 $ErrorActionPreference = "SilentlyContinue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$Host.UI.RawUI.WindowTitle = "第 1 步：v4.1 防篡改只读体检（代码特征 + 活体互斥体 + 通用行为扫描，请先断网！）"
+$Host.UI.RawUI.WindowTitle = "第 1 步：v4.2 防篡改只读体检（代码特征 + 活体互斥体 + 通用行为扫描，请先断网！）"
 
 $PackRoot = Split-Path -Parent $PSScriptRoot
 $PyExe    = Join-Path $PackRoot "python\python.exe"
@@ -290,7 +290,7 @@ if ($priv.Count -gt 0 -and $red.Count -eq 0) { $advice += " 手机上的预装�
 
 $r = New-Object System.Collections.Generic.List[string]
 $r.Add("========================================================================")
-$r.Add("  个人终端只读安全体检报告 v4.1（代码指纹 + 活体互斥体 + 行为扫描 + 防致盲）")
+$r.Add("  个人终端只读安全体检报告 v4.2（代码指纹 + 活体互斥体 + 行为扫描 + 防致盲）")
 $r.Add("  声明：本工具为开源辅助自检脚本，并非商业杀软替代品，绿灯不代表绝对安全。")
 $r.Add("  主机: $($env:COMPUTERNAME)  时间: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  防伪指纹: $($verJson.short_fp)")
 $r.Add("========================================================================")

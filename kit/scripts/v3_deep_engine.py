@@ -252,6 +252,7 @@ def scan_code_signatures_and_mutexes():
             ("Global\\VMM1002", "MgBot ClientUserModel 主控互斥体"),
             ("Global\\VMM1002Start", "MgBot 启动同步事件"),
             ("Global\\VMM1002TempFile", "MgBot 临时文件互斥体"),
+            ("lsjkl", "MgBot UDP.dll 隐藏 DES 表活体互斥体（内存抹零但内核持久可见）"),
             ("Global\\{6E887F43-0C37-43b8-92B1-A31C3A3D2ABA}", "MgBot agentpwd.dll 凭据窃取插件互斥体"),
             ("Global\\{27C84183-F92E-414a-BA27-FE0AF64E950E}", "MgBot magoo.dll 插件互斥体"),
             ("a7b72436-0f14-41da-883a-dbf3455e6971", "MgBot kstrcs.dll 插件互斥体"),
@@ -760,7 +761,7 @@ if __name__ == "__main__":
         skip_android = ("--skip-android" in sys.argv)
         data = {
             "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "kit_version": "4.1",
+            "kit_version": "4.2",
             "self_integrity": verify_self_manifest(),
             "mgbot": scan_mgbot(),
             "code_intel": scan_code_signatures_and_mutexes(),

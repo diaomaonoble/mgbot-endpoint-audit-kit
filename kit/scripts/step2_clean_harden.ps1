@@ -1,7 +1,7 @@
 ﻿#Requires -RunAsAdministrator
 $ErrorActionPreference = "Continue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$Host.UI.RawUI.WindowTitle = "第 2 步：v4.1 零白名单加密留证 + 反符号链接抗复活清毒 + 安全加固"
+$Host.UI.RawUI.WindowTitle = "第 2 步：v4.2 零白名单加密留证 + 核验式抗复活清毒 + 安全加固"
 
 $PackRoot = Split-Path -Parent $PSScriptRoot
 $PyExe    = Join-Path $PackRoot "python\python.exe"
@@ -90,6 +90,37 @@ function Stage-Ev([string]$src, [string]$rel, [string]$desc) {
     }
 }
 
+function Test-MgBotOdbcDir([string]$dirPath) {
+    if (-not (Is-SafeNotReparse $dirPath)) { return $false }
+    $pluginRe = '(?i)^(agentpwd|cbmrpa|jsontl|kstrcs|magoo|maillfpassword|prsm|qmsdp|sebasek|wcdbcrk|zydgzww)\.(dll|cfg|nom|stp)$'
+    $hitFile = Get-ChildItem -LiteralPath $dirPath -Recurse -File -Depth 3 -ErrorAction SilentlyContinue | Where-Object {
+        ($_.Name -match $pluginRe) -or
+        ($_.Name -match '(?i)\.(udk|nom|stp)$') -or
+        ($_.Name -match '(?i)^(sdjndkla\.txt|.*tree\.adfjoi|Cbmrpa\.dat|Kstrcs\.dal)$')
+    } | Select-Object -First 1
+    if ($hitFile) { return $true }
+    $hitSub = Get-ChildItem -LiteralPath $dirPath -Directory -Depth 2 -ErrorAction SilentlyContinue | Where-Object {
+        $_.Name -match '(?i)^(PStatus|pRsm|qmsdp|wcdbcrk|Sebasek)$'
+    } | Select-Object -First 1
+    return [bool]$hitSub
+}
+
+function Safe-RemoveVerified([string]$targetPath, [bool]$isDir = $false) {
+    if (-not (Is-SafeNotReparse $targetPath)) { return $false }
+    if ($isDir) {
+        Remove-Item -LiteralPath $targetPath -Recurse -Force -ErrorAction SilentlyContinue
+    } else {
+        Remove-Item -LiteralPath $targetPath -Force -ErrorAction SilentlyContinue
+    }
+    if (-not (Test-Path -LiteralPath $targetPath)) {
+        Log "已核实清除: $targetPath" "Green"
+        return $true
+    } else {
+        Log "[清除未完成!!] 文件/目录仍存在（可能被进程占用或权限受限）: $targetPath" "Red"
+        return $false
+    }
+}
+
 $mfClean = @()
 if (Is-SafeNotReparse "C:\ProgramData\Microsoft\MF") {
     Get-ChildItem "C:\ProgramData\Microsoft\MF" -Directory -ErrorAction SilentlyContinue | ForEach-Object {
@@ -103,17 +134,28 @@ if (Is-SafeNotReparse "C:\ProgramData\Microsoft\MF") {
         }
     }
 }
+$ehomeClean = @()
 foreach ($ef in @("perf.dat","status.dat","Default.def","DBTrans.db")) {
-    Stage-Ev ("C:\ProgramData\Microsoft\eHome\$ef") ("eHome\$ef.disabled") "匹配公开 MgBot eHome 特征文件"
+    $ep = "C:\ProgramData\Microsoft\eHome\$ef"
+    if (Is-SafeNotReparse $ep) {
+        $ehomeClean += $ep
+        Stage-Ev $ep ("eHome\$ef.disabled") "匹配公开 MgBot eHome 特征文件"
+    }
 }
+$odbcClean = @()
 foreach ($odbcRoot in @("C:\Users\Public\AppData\Local\Microsoft\ODBC", "C:\Users\Public\AppData\Local\Windows\ODBC", "C:\Program Files\Common Files\ODBC\ODBC0", "C:\Windows\ODBC")) {
-    if (Is-SafeNotReparse $odbcRoot) {
-        $tag = ($odbcRoot -replace '^[A-Za-z]:\\', '' -replace '[\\/:*?"<>| ]+', '_')
-        Get-ChildItem $odbcRoot -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
-            if (Is-SafeNotReparse $_.FullName) {
-                $rel = $_.FullName.Substring($odbcRoot.Length).TrimStart('\')
-                Stage-Ev $_.FullName ("$tag\$rel.disabled") "匹配公开 MgBot ODBC 目录异常文件"
+    if (Test-Path -LiteralPath $odbcRoot) {
+        if (Test-MgBotOdbcDir $odbcRoot) {
+            $odbcClean += $odbcRoot
+            $tag = ($odbcRoot -replace '^[A-Za-z]:\\', '' -replace '[\\/:*?"<>| ]+', '_')
+            Get-ChildItem $odbcRoot -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+                if (Is-SafeNotReparse $_.FullName) {
+                    $rel = $_.FullName.Substring($odbcRoot.Length).TrimStart('\')
+                    Stage-Ev $_.FullName ("$tag\$rel.disabled") "匹配公开 MgBot ODBC 特征目录文件"
+                }
             }
+        } else {
+            Log "[安全跳过] 目录存在但未命中任何 MgBot 特征，不采集不删除: $odbcRoot" "Yellow"
         }
     }
 }
@@ -147,44 +189,91 @@ if ($evCount -gt 0) {
         Write-Host "  [*] 请立刻用纸笔抄下证据包解密口令（不会写入剪贴板，以防被剪贴板监听读取）：" -ForegroundColor Yellow
         Write-Host "     >>>   $vaultPwd   <<<" -ForegroundColor Green
         Write-Host "========================================================================" -ForegroundColor Yellow
-        Read-Host "  抄好口令后按回车继续清理" | Out-Null
+        Read-Host "  抄好口令后按回车继续" | Out-Null
     }
 } else {
-    Log "本机未发现需打包的公开特征样本文件，跳过生成 .evpack（直接进行防护加固）。" "Yellow"
+    Log "本机未发现需打包的公开特征样本文件，跳过生成 .evpack。" "Yellow"
 }
 
 # Immediately wipe unencrypted staging folder
 Remove-Item -LiteralPath $StageDir -Recurse -Force -ErrorAction SilentlyContinue
 
-# Anti-Resurrection Removal (strictly after vault sealed & ReparsePoint checked)
-if ($evCount -eq 0 -or $vaultReady) {
-    if (Get-Service -Name "VTS" -ErrorAction SilentlyContinue) {
-        Stop-Service -Name "VTS" -Force -ErrorAction SilentlyContinue
-        & "$env:SystemRoot\System32\sc.exe" delete VTS | Out-Null
-        Log "已停止并删除异常服务 VTS" "Green"
+# 严格盘点待清理目标（校验 VTS 服务路径与 evtengt 进程路径，严禁盲删！）
+$vtsMalicious = $null
+$vtsCim = Get-CimInstance Win32_Service -Filter "Name='VTS'" -ErrorAction SilentlyContinue
+if ($vtsCim) {
+    if ($vtsCim.PathName -match '(?i)(ProgramData|Users\\Public|Common Files\\ODBC|\\Temp\\|evtengt\.exe)') {
+        $vtsMalicious = $vtsCim
+    } else {
+        Log "[安全跳过] 存在名为 VTS 的服务但路径不在高危目录，拒绝盲删: $($vtsCim.PathName)" "Yellow"
     }
-    Get-Process -Name "evtengt" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    foreach ($md in $mfClean) {
-        if (Is-SafeNotReparse $md) { Remove-Item -LiteralPath $md -Recurse -Force -ErrorAction SilentlyContinue; Log "已安全清除: $md" "Green" }
-    }
-    foreach ($ef in @("perf.dat","status.dat","Default.def","DBTrans.db")) {
-        $ep = "C:\ProgramData\Microsoft\eHome\$ef"
-        if (Is-SafeNotReparse $ep) { Remove-Item -LiteralPath $ep -Force -ErrorAction SilentlyContinue; Log "已安全清除: $ep" "Green" }
-    }
-    foreach ($odbcRoot in @("C:\Users\Public\AppData\Local\Microsoft\ODBC", "C:\Users\Public\AppData\Local\Windows\ODBC", "C:\Program Files\Common Files\ODBC\ODBC0", "C:\Windows\ODBC")) {
-        if (Is-SafeNotReparse $odbcRoot) { Remove-Item -LiteralPath $odbcRoot -Recurse -Force -ErrorAction SilentlyContinue; Log "已安全清除: $odbcRoot" "Green" }
-    }
+}
+$evtProcs = @(Get-CimInstance Win32_Process -Filter "Name='evtengt.exe'" -ErrorAction SilentlyContinue | Where-Object {
+    $_.ExecutablePath -match '(?i)(ProgramData|Users\\Public|Common Files\\ODBC|\\Temp\\)'
+})
 
-    if ($mfClean.Count -gt 0 -or $evCount -gt 0) {
+$pendingSummary = New-Object System.Collections.Generic.List[string]
+if ($vtsMalicious) { $pendingSummary.Add("[服务] VTS ($($vtsMalicious.PathName))") }
+foreach ($epProc in $evtProcs) { $pendingSummary.Add("[进程] PID=$($epProc.ProcessId) $($epProc.ExecutablePath)") }
+foreach ($md in $mfClean) { $pendingSummary.Add("[目录] $md") }
+foreach ($efp in $ehomeClean) { $pendingSummary.Add("[文件] $efp") }
+foreach ($od in $odbcClean) { $pendingSummary.Add("[目录] $od (已核实含 MgBot 特征)") }
+
+# Anti-Resurrection Removal (strictly after vault sealed + itemized user confirmation!)
+if ($pendingSummary.Count -eq 0) {
+    Log "本机未命中任何公开 MgBot 清理目标（干净电脑无需执行清毒步骤），直接跳至可选安全加固。" "Green"
+} elseif ($evCount -eq 0 -or $vaultReady) {
+    Write-Host ""
+    Write-Host "================ 待清理 MgBot 目标明细（请核对后决定） ================" -ForegroundColor Yellow
+    foreach ($item in $pendingSummary) { Write-Host "  - $item" -ForegroundColor White }
+    Write-Host "========================================================================" -ForegroundColor Yellow
+    $delOk = (Read-Host "确认按上述清单执行清除？输入 y 确认删除，直接回车跳过清删并继续后续加固 [y/N]").Trim().ToLower()
+    if ($delOk -eq "y") {
+        $failCount = 0
+        if ($vtsMalicious) {
+            Stop-Service -Name "VTS" -Force -ErrorAction SilentlyContinue
+            & "$env:SystemRoot\System32\sc.exe" delete VTS | Out-Null
+            Start-Sleep -Milliseconds 500
+            $vtsAfter = Get-CimInstance Win32_Service -Filter "Name='VTS'" -ErrorAction SilentlyContinue
+            if (-not $vtsAfter) {
+                Log "已核实停止并删除异常服务 VTS" "Green"
+            } else {
+                $failCount++
+                Log "[注意] 服务 VTS 处于待删除或清除未完成状态（重启后核实）: State=$($vtsAfter.State)" "Yellow"
+            }
+        }
+        foreach ($epProc in $evtProcs) {
+            Stop-Process -Id $epProc.ProcessId -Force -ErrorAction SilentlyContinue
+            if (-not (Get-Process -Id $epProc.ProcessId -ErrorAction SilentlyContinue)) {
+                Log "已核实结束异常进程 evtengt.exe (PID=$($epProc.ProcessId))" "Green"
+            } else {
+                $failCount++
+                Log "[清除未完成!!] 进程 evtengt.exe (PID=$($epProc.ProcessId)) 仍在运行" "Red"
+            }
+        }
+        foreach ($md in $mfClean) { if (-not (Safe-RemoveVerified $md $true)) { $failCount++ } }
+        foreach ($efp in $ehomeClean) { if (-not (Safe-RemoveVerified $efp $false)) { $failCount++ } }
+        foreach ($od in $odbcClean) { if (-not (Safe-RemoveVerified $od $true)) { $failCount++ } }
+
+        if ($failCount -gt 0) {
+            Log "[告警] 有 $failCount 项未能即时清除，请重启进入 Windows 安全模式或运行 3 号脚本脱机扫描！" "Red"
+        }
+
         Log "等待 10 秒执行抗复活复核（检测内存驻留模块是否原地再生）..." "Yellow"
         Start-Sleep -Seconds 10
-        $revived = (Test-Path "C:\ProgramData\Microsoft\eHome\perf.dat") -or (Get-Service -Name "VTS" -ErrorAction SilentlyContinue)
+        $vtsRev = Get-CimInstance Win32_Service -Filter "Name='VTS'" -ErrorAction SilentlyContinue
+        $vtsRevHit = ($vtsRev -and $vtsRev.PathName -match '(?i)(ProgramData|Users\\Public|Common Files\\ODBC|\\Temp\\|evtengt\.exe)')
+        $revived = (Test-Path "C:\ProgramData\Microsoft\eHome\perf.dat") -or $vtsRevHit
         if ($revived) {
             Log "[红灯告警!!] 检测到目标文件/服务在清除后原地再生！请勿插手机，建议进 Windows 安全模式或用 3 号脚本脱机扫描！" "Red"
         } else {
             Log "[抗复活复核通过] 10 秒内零再生痕迹！" "Green"
         }
+    } else {
+        Log "用户选择跳过清删，仅继续后续可选安全加固。" "Yellow"
     }
+} else {
+    Log "[安全阻断] 加密证据包未成功封装，已拒绝执行清删以防证据丢失。" "Red"
 }
 
 # 检测并逐项询问移除高危系统目录/系统进程 Defender 排除项（不动用户自加白名单）
