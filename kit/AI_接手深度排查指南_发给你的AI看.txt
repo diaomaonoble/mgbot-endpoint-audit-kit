@@ -1,6 +1,6 @@
 ﻿========================================================================
        AI 接手深度排查指南（把本文件 + 体检报告 + JSON 一起发给你的 AI）
-                    适用版本：Endpoint Audit Kit v3.4
+                    适用版本：Endpoint Audit Kit v4.3
 ========================================================================
 
 【给机主的使用方法】
@@ -44,6 +44,7 @@
    - 常见软件与驱动：检查联想电脑管家/OEM 安全组件是否接管停用了原生 Defender，核查 WinRing0x64.sys（CVE-2020-14979），并确认爱思助手/远程协助软件是否为机主主动安装且无需后台常驻。
 
 4. [常见良性误报排除参考（避免无谓恐慌）]
+   - Windhawk 系统修改器（C:\ProgramData\Windhawk\Engine\Mods 等本机编译的无签名 Mod DLL，属于正常注入机制；v4.3 起 1 号脚本已将其分流至 windows_extended.windhawk_mod_dlls 与 behavioral.known_modding_tools，不计入红灯但保留明示，请先向机主核实是否为本人主动安装且 Mod 来源可信，由机主自行决策；YARA-Lite 仍会扫描该目录防伪装）；
    - 腾讯游戏反作弊（AntiCheatExpert）、微软磁盘健康（Storage Health）、UU 远程（GameViewer）、正版联想快捷键（FnHotkeyUtility，注意区分于联想电脑管家/OEM 安全组件）、樱花内网穿透（SakuraFrp，需确认是否机主自装）、微信历史已拦截的古老 Word 宏病毒（W97M/Thus，IsActive=False）——须核验签名、路径与是否运行后再下结论。
 
 5. [安卓手机复核]

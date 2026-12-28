@@ -1,7 +1,7 @@
 ﻿#Requires -RunAsAdministrator
 $ErrorActionPreference = "SilentlyContinue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$Host.UI.RawUI.WindowTitle = "第 1 步：v4.2 防篡改只读体检（代码特征 + 活体互斥体 + 通用行为扫描，请先断网！）"
+$Host.UI.RawUI.WindowTitle = "第 1 步：v4.3 防篡改只读体检（代码特征 + 活体互斥体 + 通用行为扫描，请先断网！）"
 
 $PackRoot = Split-Path -Parent $PSScriptRoot
 $PyExe    = Join-Path $PackRoot "python\python.exe"
@@ -66,6 +66,8 @@ $evtProc = Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'evteng
 
 $suspLoadedDlls = New-Object System.Collections.Generic.List[string]
 $renamedSideloadExes = New-Object System.Collections.Generic.List[string]
+$windhawkInstalled = (Test-Path -LiteralPath 'C:\Program Files\Windhawk\windhawk.exe') -or (Test-Path -LiteralPath 'C:\ProgramData\Windhawk\windhawk.ini')
+$windhawkModDlls = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
 Get-Process -ErrorAction SilentlyContinue | ForEach-Object {
     $pname = $_.ProcessName
     $pid0  = $_.Id
@@ -86,11 +88,16 @@ Get-Process -ErrorAction SilentlyContinue | ForEach-Object {
         if ($mp -match '^C:\\(ProgramData|Users\\Public|Windows\\Temp)\\' -and $mp -notmatch 'Microsoft\\Windows Defender|Package Cache') {
             $sig = Get-AuthenticodeSignature $mp
             if ($sig.Status -ne "Valid") {
-                $suspLoadedDlls.Add("PID=$pid0 ($pname) 加载了无签名高危路径模块: $mp [Sig=$($sig.Status)]")
+                if ($windhawkInstalled -and $mp -match '^C:\\ProgramData\\Windhawk\\Engine\\') {
+                    [void]$windhawkModDlls.Add($mp)
+                } else {
+                    $suspLoadedDlls.Add("PID=$pid0 ($pname) 加载了无签名高危路径模块: $mp [Sig=$($sig.Status)]")
+                }
             }
         }
     }
 }
+$windhawkModList = @($windhawkModDlls | Sort-Object)
 
 $skipAndroidFlag = @()
 if ($vtsSvc -or $evtProc) {
@@ -263,6 +270,9 @@ if ($guestEnabled -or $open445Pub.Count -gt 0 -or $open3389.Count -gt 0) { $yel.
 if ($suspServices.Count -gt 0 -or $suspTasks.Count -gt 0) { $yel.Add("发现非常规路径服务($($suspServices.Count)条)或可疑计划任务($($suspTasks.Count)条)，请核对第四部分明细！") }
 if ($fwSuspAllow.Count -gt 0) { $yel.Add("防火墙存在 $($fwSuspAllow.Count) 条放行高危目录程序的入站规则，请核对第四部分明细！") }
 if ($cDrive -and $cDrive.FreeMB -lt 2048) { $yel.Add("C 盘剩余空间仅 $($cDrive.FreeMB) MB（偏紧），打包证据前建议清理空间或改存其他盘！") }
+if ($windhawkModList.Count -gt 0 -or @($deep.behavioral.known_modding_tools).Count -gt 0) {
+    $priv.Add("检测到已知系统修改器 Windhawk（本机已加载 $($windhawkModList.Count) 个无签名 Mod DLL）。Windhawk 通过侧载/注入方式运行本机编译 Mod 属于正常机制，已从红灯告警分流去噪；但因具备跨进程注入权限，请自行核对是否确为本人安装且 Mod 来源可信（注：YARA-Lite 代码指纹扫描仍照常覆盖该目录防伪装）。")
+}
 
 foreach ($aud in @($deep.android.audits)) {
     $sm = $aud.summary
@@ -290,7 +300,7 @@ if ($priv.Count -gt 0 -and $red.Count -eq 0) { $advice += " 手机上的预装�
 
 $r = New-Object System.Collections.Generic.List[string]
 $r.Add("========================================================================")
-$r.Add("  个人终端只读安全体检报告 v4.2（代码指纹 + 活体互斥体 + 行为扫描 + 防致盲）")
+$r.Add("  个人终端只读安全体检报告 v4.3（代码指纹 + 活体互斥体 + 行为扫描 + 防致盲）")
 $r.Add("  声明：本工具为开源辅助自检脚本，并非商业杀软替代品，绿灯不代表绝对安全。")
 $r.Add("  主机: $($env:COMPUTERNAME)  时间: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  防伪指纹: $($verJson.short_fp)")
 $r.Add("========================================================================")
@@ -300,7 +310,7 @@ $r.Add("【下一步】   $advice")
 $r.Add("")
 if ($red.Count -gt 0)  { $r.Add("--- [红灯命中项] ---"); foreach($x in $red){ $r.Add("  * $x") }; $r.Add("") }
 if ($yel.Count -gt 0)  { $r.Add("--- [黄灯提醒项] ---"); foreach($x in $yel){ $r.Add("  * $x") }; $r.Add("") }
-if ($priv.Count -gt 0) { $r.Add("--- [隐私与预装组件提醒]（不是病毒，不影响上面的红/黄/绿结论） ---"); foreach($x in $priv){ $r.Add("  * $x") }; $r.Add("") }
+if ($priv.Count -gt 0) { $r.Add("--- [已知系统修改器 / 隐私与预装组件提醒]（非直接判定为病毒，请自行核对决策） ---"); foreach($x in $priv){ $r.Add("  * $x") }; $r.Add("") }
 
 $r.Add("=== 一、MgBot 静态代码指纹（YARA-Lite，不靠哈希）+ 活体互斥体 + 公开路径排查 ===")
 $r.Add("  * 内建 YARA-Lite 代码指纹扫描: 已扫 $($deep.code_intel.scanned_pe_count) 个 PE，命中 $($deep.code_intel.yara_lite_hits.Count) 个 | 内核活体互斥体命中: $($deep.code_intel.live_mutex_hits.Count) 个")
@@ -318,6 +328,10 @@ $r.Add("  * 高危目录改名伪装 EXE (OriginalFilename != 文件名): $($ren
 foreach ($rx in $renamedSideloadExes) { $r.Add("      - $rx") }
 $r.Add("  * 运行中进程加载无签名高危路径模块: $($suspLoadedDlls.Count) 条")
 foreach ($s in $suspLoadedDlls) { $r.Add("      - $s") }
+if ($windhawkModList.Count -gt 0 -or @($deep.behavioral.known_modding_tools).Count -gt 0) {
+    $r.Add("  * [已分流·用户自决] Windhawk 系统修改器 Mod DLL ($($windhawkModList.Count) 个，去重展示；如非本人安装请立刻核查):")
+    foreach ($wm in ($windhawkModList | Select-Object -First 20)) { $r.Add("      - $wm") }
+}
 $r.Add("  * 超大(>=80MB)疑似填充 DLL: $($deep.behavioral.bloated_binaries.Count) 个")
 foreach ($bb in ($deep.behavioral.bloated_binaries | Select-Object -First 15)) { $r.Add("      - $($bb.path) | $($bb.size_mb) MB | $($bb.mtime)") }
 $r.Add("  * ProgramData/Public 白加黑候选目录: $($deep.behavioral.sideload_candidate_dirs.Count) 个")
@@ -452,6 +466,7 @@ $deep | Add-Member -NotePropertyName "windows_extended" -NotePropertyValue ([ord
     defender_threats     = $mpThreats
     defender_events_1116 = $defEvents
     susp_loaded_dlls     = $suspLoadedDlls
+    windhawk_mod_dlls    = $windhawkModList
     renamed_sideload_exes = $renamedSideloadExes
     susp_services        = $suspServices
     susp_tasks           = $suspTasks

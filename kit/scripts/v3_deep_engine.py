@@ -354,7 +354,13 @@ def scan_behavioral_evasion():
         "sideload_candidate_dirs": [],
         "high_entropy_blobs": [],
         "bloated_binaries": [],
+        "known_modding_tools": [],
     }
+    windhawk_installed = (
+        Path(r"C:\Program Files\Windhawk\windhawk.exe").is_file()
+        or Path(r"C:\ProgramData\Windhawk\windhawk.ini").is_file()
+    )
+    windhawk_recorded = False
     skip_segments = {
         "package cache",
         "nvidia corporation",
@@ -387,7 +393,18 @@ def scan_behavioral_evasion():
         if not root.exists():
             continue
         for dp, dnames, fnames in os.walk(root, followlinks=False):
-            rel_depth = len(Path(dp).relative_to(root).parts)
+            rel_parts_low = [p.lower() for p in Path(dp).relative_to(root).parts]
+            if windhawk_installed and root == Path(r"C:\ProgramData") and rel_parts_low and rel_parts_low[0] == "windhawk":
+                if not windhawk_recorded:
+                    windhawk_recorded = True
+                    out["known_modding_tools"].append({
+                        "tool": "Windhawk",
+                        "dir": r"C:\ProgramData\Windhawk",
+                        "note": "已知系统修改器（其 Mod 为本机编译侧载，已从通用行为误报中分流由用户自行决策；YARA-Lite 代码指纹扫描仍照常覆盖该目录防伪装）",
+                    })
+                dnames[:] = []
+                continue
+            rel_depth = len(rel_parts_low)
             if rel_depth > 4 or _should_skip_dir(dp, root, skip_segments, skip_rel_prefixes):
                 dnames[:] = []
                 continue
@@ -761,7 +778,7 @@ if __name__ == "__main__":
         skip_android = ("--skip-android" in sys.argv)
         data = {
             "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "kit_version": "4.2",
+            "kit_version": "4.3",
             "self_integrity": verify_self_manifest(),
             "mgbot": scan_mgbot(),
             "code_intel": scan_code_signatures_and_mutexes(),
